@@ -8,17 +8,18 @@ status: "canonical"
 version: "1.0.0"
 created_at: "2026-11-06T00:00:00Z"
 updated_at: "2026-11-06T00:00:00Z"
-summary: "Modelo ergonômico e psicomotor que estabelece que o tempo necessário para atingir um alvo é uma função matemática da distância até ele e do seu tamanho visual."
+summary: "Fitts's Law estabelece que o tempo necessário para apontar e selecionar um alvo é uma função logarítmica da razão entre a distância até o alvo e a sua dimensão física ou digital."
 tags:
-  - "fitts-law"
-  - "usability"
+  - "usabilidade"
   - "interaction-design"
-  - "ergonomics"
+  - "hci"
+  - "ergonomia"
 aliases:
+  - "Fitts Law"
   - "Lei de Fitts"
 academic_anchors:
-  - "Fitts, P. M. (1954) - The information capacity of the human motor system in controlling the amplitude of movement"
-  - "MacKenzie, I. S. (1992) - Fitts' law as a research and design model in human-computer interaction"
+  - "Fitts, Paul M. (1954) - The Information Capacity of the Human Motor System in Controlling the Amplitude of Movement"
+  - "MacKenzie, I. Scott (1992) - Fitts' Law as a Research and Design Model in Human-Computer Interaction"
 audit:
   status: "APPROVED"
   auditor: "academic-auditor-v1"
@@ -32,72 +33,69 @@ sources:
 cross_references:
   - "[[HicksLaw]]"
   - "[[CognitiveLoad]]"
+  - "[[DohertyThreshold]]"
 ---
 
 # 1. Definição Canônica
 
-**Fitts's Law** (Lei de Fitts) é um princípio fundamental da ergonomia e da interação humano-computador que prevê que o tempo necessário para mover um apontador até uma área de destino é determinado pela razão entre a distância até esse destino e a largura da área receptora. Formulado originalmente pelo psicólogo Paul Fitts em 1954 no contexto do controle motor humano, o modelo foi posteriormente adaptado para interfaces digitais por Stuart Card, Thomas Moran e Allen Newell.
+Fitts's Law (Lei de Fitts) é um modelo de controle psicomotor que prevê a latência de execução de tarefas de apontamento motor ou seleção de elementos de interface. A lei postula formalmente que o tempo de aquisição de um alvo (target acquisition time) é proporcional à distância geométrica em relação ao cursor ou ponto focal inicial (distance) e inversamente proporcional ao tamanho perceptível ou área clicável daquele alvo (size).
 
-Na prática de *interaction design*, a lei dita que quanto menor e mais distante estiver um elemento interativo (*target*), mais tempo o usuário levará para posicionar o cursor ou o dedo sobre ele, e maior será a probabilidade de erro na aquisição do alvo.
+Na modelagem de Human-Computer Interaction (HCI), a equação expressa que alvos maiores e posicionados mais próximos do ponto de partida de uma ação demandam consideravelmente menos tempo e esforço para serem ativados, reduzindo o índice de erro por travessia de área.
 
 ---
 
 # 2. Fundamentação Teórica e Cognitiva
 
-A base matemática da Fitts's Law é expressa classicamente através do tempo de movimento (*Movement Time* - MT):
+Formulada originalmente pelo psicólogo Paul Fitts em 1954 no âmbito da teoria da informação e ergonomia, a lei descreve o motor system humano sob a perspectiva da capacidade de processamento de informação medida em bits. Matematicamente, a fórmula refinada por I. Scott MacKenzie para interfaces computacionais é traduzida por:
 
-$$MT = a + b \cdot \text{ID}$$
+$$MT = a + b \log_2 \left(\frac{D}{W} + 1\right)$$
 
-Onde $\text{ID}$ representa o *Index of Difficulty* (Índice de Dificuldade), calculado pela variação de Shannon proposta por I. Scott MacKenzie:
+Onde:
+* **$MT$ (Movement Time):** O tempo total despendido para alcançar o alvo.
+* **$a$ e $b$:** Constantes empíricas derivadas por regressão linear (representando o tempo de reação inicial e a velocidade motora do dispositivo de entrada).
+* **$D$ (Distance):** A distância física entre o ponto de origem e o centro do alvo.
+* **$W$ (Width):** A dimensão útil (largura) do alvo ao longo do eixo de movimento.
+* **$\log_2\left(\frac{D}{W} + 1\right)$ (Index of Difficulty - ID):** Medido em bits, quantifica a dificuldade inerente à tarefa de apontamento.
 
-$$\text{ID} = \log_2 \left( \frac{D}{W} + 1 \right)$$
+Cognitivamente, a trajetória até o alvo é subdividida em duas fases: a *primary ballistic phase* (um movimento rápido e aproximado em direção ao objetivo) e a *secondary corrective phase* (pequenas correções visuomotoras de alta precisão). Alvos reduzidos ou distantes exigem um ciclo de feedback visual prolongado na fase corretiva, elevando o tempo de processamento cognitivo e motor.
 
-- $D$ (*Distance*): Distância até o centro do *target*.
-- $W$ (*Width*): Largura do *target* ao longo do eixo de movimento.
-- $a$ e $b$: Constantes empíricas derivadas de regressão linear que variam segundo o dispositivo de entrada (*mouse*, *trackpad*, *touchscreen* ou *stylus*).
-
-### Mecanismo Psicomotor
-O processo neurocognitivo de aquisição de um *target* divide-se em duas fases contínuas:
-1. **Fase Balística Primária:** Um movimento motor rápido e de grande amplitude que arremessa o membro ou cursor em direção genérica ao *target*.
-2. **Fase de Correção Contínua:** Ajustes finos de pequena amplitude guiados por *visual feedback* em tempo real à medida que o cursor se aproxima dos limites do elemento.
-
-### A Geometria das Bordas da Tela (*Magic Pixels*)
-Em interfaces gráficas operadas por ponteiros físicos, os cantos e bordas da tela possuem uma dimensão virtualmente infinita ($W = \infty$). Como o cursor não pode ultrapassar o limite físico do *display*, o tempo de movimento para esses cantos é drasticamente reduzido, tornando-os os pontos de menor *Index of Difficulty* de toda a interface.
+Dispositivos com bordas de tela físicas ou lógicas introduzem alvos com dimensão virtual infinita, uma vez que o cursor não pode ultrapassar o boundary da tela, simplificando radicalmente a fase corretiva.
 
 ---
 
 # 3. Gramática de Aplicação Prática (Heurísticas e Anti-padrões)
 
 ### Heurísticas de Design
-- **Redimensionamento Proporcional de Hitboxes:** Otimize a área clicável (*hitbox*) de elementos pequenos. A área interativa deve ultrapassar os limites visuais do elemento SVG ou do texto sempre que necessário.
-- **Redução da Distância de Percurso:** Posicione elementos de confirmação ou ações sequenciais em proximidade física ao ponto de origem do cursor ou foco da atenção (ex.: *contextual menus*, *popovers* ancorados e *floating action buttons*).
-- **Aproveitamento de Limites Físicos:** Posicione controles de altíssima frequência (como botões de navegação primária ou menus globais) nas bordas extremas ou nos cantos da interface em ambientes *desktop*.
-- **Touch Target Guidelines:** Em interfaces sensíveis ao toque, mantenha alvos interativos com dimensões mínimas recomendadas de $48 \times 48\text{ dp}$ (Android) ou $44 \times 44\text{ pt}$ (iOS), acompanhados de espaçamento (*padding*) adequado para evitar *misclicks*.
+* **Maximização da área de toque (Touch Target Size):** Projetar áreas interativas no mínimo com $48 \times 48$ dp em interfaces de toque ou $24 \times 24$ px em computadores desktop para mitigar erros em fases de aceleração rápida.
+* **Exploração das bordas e cantos da tela (Magic Corners):** Posicionar elementos críticos (ex: menus principais, botões de ação global) nos limites extremos da interface, onde o cursor para naturalmente, tornando o $W$ virtual infinito.
+* **Proximidade relacional:** Posicionar botões de ação diretamente associados aos campos de entrada adjacentes, minimizando $D$.
+* **Utilização de contextual menus:** Desprender ações do cabeçalho da aplicação e alocá-las no cursor via clique com o botão direito ou menus flutuantes (popovers) para zerar a distância $D$.
 
-### Anti-padrões
-- **Tiny Click Targets:** Botões de exclusão, ícones de ajuda ou links de texto com áreas de toque reduzidas (ex.: $< 24\text{px}$) em telas com alta densidade de pixels.
-- **Submenus Aninhados Estreitos (*Flyout Menus*):** Exigir que o usuário navegue por corredores verticais e horizontais estreitos com o cursor, onde uma pequena variação angular resulta na perda do foco do menu (alto *Index of Difficulty*).
-- **Dispersão Espacial de Ações Críticas:** Separar fisicamente um campo de entrada do seu botão de confirmação correspondente por grandes distâncias visuais sem alinhamento prévio no fluxo focal.
+### Anti-padrões (Anti-patterns)
+* **Tiny Interactive Targets:** Alvos reduzidos agrupados densamente, resultando em alto Index of Difficulty e alta taxa de cliques acidentais (misclicks).
+* **Destructive Actions Proximity:** Agrupar botões de impacto destrutivo (ex: "Excluir") em estreita proximidade geométrica a ações neutras ou construtivas (ex: "Salvar"), sem espaço de amortecimento motor.
+* **Hover Dropdown Cascades:** Menus em cascata de múltiplos níveis que exigem do usuário a navegação por corredores tridimensionais estreitos, forçando travessias motoras de alta precisão.
 
 ---
 
 # 4. Métricas e Impacto em Produto
 
-| Métrica | Impacto de Fitts's Law |
-| :--- | :--- |
-| **Task Completion Time (TCT)** | Aumentos na área do *target* e reduções na distância diminuem o tempo de execução de tarefas rotineiras de forma logarítmica. |
-| **Error Rate / Misclick Rate** | *Targets* dimensionados abaixo do limite motor resultam no aumento de cliques acidentais em elementos adjacentes. |
-| **Throughput (TP)** | Métrica padrão de HCI medida em bits/segundo; avalia a eficiência combinada de velocidade e precisão de um dispositivo ou layout. |
+A aplicação e medição direta de Fitts's Law impactam diretamente as dimensões operacionais de usabilidade e eficiência de produto:
+
+* **Task Completion Time (TCT):** A redução generalizada da distância física entre controles diminui diretamente o tempo total de conclusão de fluxos críticos de conversão.
+* **Error Rate / Misclick Rate:** A ampliação do $W$ reduz significativamente cliques em zonas neutras ou botões incorretos em etapas de checkout ou cadastro.
+* **Throughput (TP):** Medida padronizada em bits/segundo, que avalia o desempenho de entrada de dados combinando a precisão do usuário e a eficiência do layout espacial.
 
 ---
 
 # 5. Referências Cruzadas ([[WikiLinks]]) e Fontes
 
 ### Referências Cruzadas
-- [[HicksLaw]] — Determina o tempo de tomada de decisão antes do início do movimento motor.
-- [[CognitiveLoad]] — A redução da dificuldade motora minimiza o esforço de atenção despendido durante a interação.
+* [[HicksLaw]] — Define o impacto da quantidade de escolhas no tempo de tomada de decisão, complementando a medição do tempo de seleção motora.
+* [[CognitiveLoad]] — Modulação da carga mental imposta ao usuário durante tarefas de precisão visuomotora.
+* [[DohertyThreshold]] — Limite de resposta do sistema que, associado ao motor time rápido, sustenta o estado de fluxo.
 
 ### Fontes
-- Fitts, P. M. (1954). *The information capacity of the human motor system in controlling the amplitude of movement*. Journal of Experimental Psychology, 47(6), 381–391.
-- Card, S. K., English, W. K., & Burr, B. J. (1978). *Evaluation of mouse, rate-controlled isometric joystick, step keys, and text keys for text selection on a CRT*. Ergonomics, 21(8), 601–613.
-- Yablonski, J. (2020). *Laws of UX: Using Psychology to Design Better Products and Services*. O'Reilly Media.
+* FITTS, Paul M. The Information Capacity of the Human Motor System in Controlling the Amplitude of Movement. *Journal of Experimental Psychology*, v. 47, n. 6, p. 381–391, 1954.
+* MACKENZIE, I. Scott. Fitts' Law as a Research and Design Model in Human-Computer Interaction. *Human-Computer Interaction*, v. 7, n. 1, p. 91–139, 1992.
+* YABLONSKI, Jon. *Laws of UX: Design Principles for Persuasive and Ethical Products*. O'Reilly Media, 2020.
