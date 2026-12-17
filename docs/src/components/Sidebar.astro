@@ -8,23 +8,30 @@ interface Props {
 
 const { currentSlug = '', base = '' } = Astro.props;
 
-// Lista canônica de domínios com títulos e ícones refinados
 const domains = [
-  { id: '01-psicologia-cognitiva', label: '01. Psicologia Cognitiva', icon: '🧠', i18nKey: 'domain.01.label' },
-  { id: '02-ux-interaction-design', label: '02. UX & Interaction', icon: '📐', i18nKey: 'domain.02.label' },
-  { id: '03-ui-visual-design', label: '03. UI & Visual Design', icon: '🎨', i18nKey: 'domain.03.label' },
-  { id: '04-design-systems', label: '04. Design Systems', icon: '🧱', i18nKey: 'domain.04.label' },
-  { id: '05-product-design-strategy', label: '05. Product Strategy', icon: '🎯', i18nKey: 'domain.05.label' },
-  { id: '06-designops-engineering', label: '06. DesignOps & Eng.', icon: '⚙️', i18nKey: 'domain.06.label' },
+  { id: '01-psicologia-cognitiva', code: '01', label: '01. Psicologia Cognitiva', i18nKey: 'domain.01.label' },
+  { id: '02-ux-interaction-design', code: '02', label: '02. UX & Interaction', i18nKey: 'domain.02.label' },
+  { id: '03-ui-visual-design', code: '03', label: '03. UI & Visual Design', i18nKey: 'domain.03.label' },
+  { id: '04-design-systems', code: '04', label: '04. Design Systems', i18nKey: 'domain.04.label' },
+  { id: '05-product-design-strategy', code: '05', label: '05. Product Strategy', i18nKey: 'domain.05.label' },
+  { id: '06-designops-engineering', code: '06', label: '06. DesignOps & Eng.', i18nKey: 'domain.06.label' },
 ];
 
 let allVerbetes: any[] = [];
 try {
   const rawVerbetes = await getCollection('docs');
-  allVerbetes = rawVerbetes.filter((v: any) => {
+  const approved = rawVerbetes.filter((v: any) => {
     const status = v.data?.status;
     const auditStatus = v.data?.audit?.status;
     return (status === 'canonical' || status === 'audited') && auditStatus === 'APPROVED';
+  });
+  // Índice editorial: um verbete por título (duplicatas de curadoria não viram linhas repetidas)
+  const seen = new Set<string>();
+  allVerbetes = approved.filter((v: any) => {
+    const key = (v.data?.title || v.id).toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
 } catch (e) {
   allVerbetes = [];
@@ -34,14 +41,13 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
 ---
 
 <aside class="notion-sidebar">
-  <div class="notion-sidebar-header">
+  <div>
     <a href={`${cleanBase}/`} class="notion-brand">
-      <span class="notion-brand-icon">📓</span>
-      <span>Design Grimoar</span>
+      Design<br />Grimoar<sup>®</sup>
+      <small>Tratado canônico · Product Design</small>
     </a>
   </div>
 
-  <!-- Botão de Busca Rápida Estilo Notion (Quick Find / Command Palette) -->
   <button
     type="button"
     class="notion-sidebar-search-btn"
@@ -49,14 +55,13 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
     aria-label="Abrir busca no Grimoar (Cmd + K)"
     data-i18n-aria="sidebar.search_placeholder"
   >
-    <span class="notion-sidebar-search-icon">🔍</span>
     <span class="notion-sidebar-search-text" data-i18n="sidebar.search_placeholder">Buscar no Grimoar...</span>
     <kbd class="notion-kbd">⌘K</kbd>
   </button>
 
-  <nav class="notion-sidebar-nav">
+  <nav class="notion-sidebar-nav" aria-label="Domínios do Grimoar">
     <a href={`${cleanBase}/`} class={`notion-nav-item ${currentSlug === '' ? 'active' : ''}`}>
-      <span class="notion-nav-icon">◽️</span>
+      <span class="g-nav-num">00</span>
       <span data-i18n="sidebar.nav_home">Início / Cânone</span>
     </a>
 
@@ -70,25 +75,15 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
         <div class="notion-sidebar-section">
           <div class="notion-sidebar-title" data-i18n={domain.i18nKey}>{domain.label}</div>
           {verbetesInDomain.length === 0 ? (
-            <div
-              style="font-size: 12px; color: var(--text-faint); padding: 4px 10px; font-style: italic;"
-              data-i18n="sidebar.curating"
-            >
-              Em curadoria...
-            </div>
+            <div class="g-sidebar-empty" data-i18n="sidebar.curating">Em curadoria...</div>
           ) : (
             verbetesInDomain.map((verbete) => {
               const slug = verbete.data?.slug || verbete.slug || verbete.id.replace(/\.md$/, '');
               const title = verbete.data?.title || slug;
               const isActive = currentSlug === slug;
-              const linkHref = `${cleanBase}/${slug}`;
-
               return (
-                <a href={linkHref} class={`notion-nav-item ${isActive ? 'active' : ''}`}>
-                  <span class="notion-nav-icon">📄</span>
-                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                    {title}
-                  </span>
+                <a href={`${cleanBase}/${slug}`} class={`notion-nav-item ${isActive ? 'active' : ''}`}>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{title}</span>
                 </a>
               );
             })

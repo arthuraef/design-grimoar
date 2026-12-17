@@ -36,7 +36,7 @@ const currentSlug = frontmatter.slug || doc.id.replace(/\.md$/, '');
 const titleSlug = slugify(title);
 const aliasSlugs = (frontmatter.aliases || []).map((a: string) => slugify(a));
 
-// Identificar Backlinks (Verbetes publicados que contêm [[WikiLinks]] apontando para este verbete)
+// Backlinks: verbetes publicados que contêm [[WikiLinks]] apontando para este
 const backlinks = (allDocs as any[])
   .filter((d) => d.id !== doc.id)
   .filter((d) => {
@@ -59,8 +59,9 @@ const backlinks = (allDocs as any[])
     title: d.data.title || d.id,
     slug: d.data.slug || d.id.replace(/\.md$/, ''),
     domain: d.data.domain || '',
-    summary: d.data.summary || '',
-  }));
+  }))
+  .filter((bl, i, arr) => arr.findIndex((x) => x.title === bl.title) === i && bl.title !== title);
+
 const domain = frontmatter.domain || '';
 const subdomain = frontmatter.subdomain || '';
 const status = frontmatter.status || 'canonical';
@@ -70,75 +71,96 @@ const tags = frontmatter.tags || [];
 const anchors = frontmatter.academic_anchors || [];
 const audit = frontmatter.audit;
 
+const domainNames: Record<string, { code: string; name: string }> = {
+  '01-psicologia-cognitiva': { code: '01', name: 'Psicologia Cognitiva' },
+  '02-ux-interaction-design': { code: '02', name: 'UX & Interaction Design' },
+  '03-ui-visual-design': { code: '03', name: 'UI & Visual Design' },
+  '04-design-systems': { code: '04', name: 'Design Systems' },
+  '05-product-design-strategy': { code: '05', name: 'Product Design Strategy' },
+  '06-designops-engineering': { code: '06', name: 'DesignOps & Engineering' },
+};
+const domainInfo = domainNames[domain] || { code: '—', name: domain || 'Cânone' };
+
+// Navegação anterior/próximo sobre o índice único de títulos
+const seenTitles = new Set<string>();
+const indexDocs = (allDocs as any[])
+  .filter((d) => {
+    const key = (d.data.title || d.id).toLowerCase();
+    if (seenTitles.has(key)) return false;
+    seenTitles.add(key);
+    return true;
+  })
+  .sort((a, b) => (a.data.title || '').localeCompare(b.data.title || ''));
+const currentIdx = indexDocs.findIndex(
+  (d) => (d.data.title || '').toLowerCase() === title.toLowerCase()
+);
+const prevDoc = currentIdx > 0 ? indexDocs[currentIdx - 1] : null;
+const nextDoc = currentIdx >= 0 && currentIdx < indexDocs.length - 1 ? indexDocs[currentIdx + 1] : null;
+const slugOf = (d: any) => d.data.slug || d.id.replace(/\.md$/, '');
+
+const base = import.meta.env.BASE_URL || '/';
+const cleanBase = base ? base.replace(/\/$/, '') : '';
+
 const breadcrumbs = [
   { label: 'Design Grimoar', href: '/' },
-  { label: domain || 'Domínio' },
+  { label: `${domainInfo.code} · ${domainInfo.name}` },
   { label: title },
 ];
 ---
 
 <NotionLayout title={`${title} — Design Grimoar`} description={summary} breadcrumbs={breadcrumbs} currentSlug={frontmatter.slug}>
-  <!-- Envoltório Canônico indexável pelo Pagefind -->
   <article data-pagefind-body>
-    <!-- Notion Page Icon -->
-    <div class="notion-page-icon" data-pagefind-ignore>📄</div>
+    <header class="g-doc-head">
+      <p class="g-kicker">
+        <span class="g-kicker-accent">●</span>&ensp;Domínio {domainInfo.code} — {domainInfo.name}
+        {subdomain && <> · {subdomain.replace(/-/g, ' ')}</>}
+      </p>
+      <h1 class="g-doc-title" data-pagefind-meta="title">{title}</h1>
+    </header>
 
-    <!-- Notion Page Title -->
-    <h1 class="notion-page-title" data-pagefind-meta="title">{title}</h1>
+    {summary && (
+      <div class="g-summary" data-pagefind-meta="summary">
+        <div class="g-section-label">
+          <p class="g-kicker">Em 30<br />segundos</p>
+        </div>
+        <p class="g-summary-text">{summary}</p>
+      </div>
+    )}
 
-    <!-- Notion Properties Table & Filtros Facetados Pagefind -->
-    <div class="notion-properties">
-      <div class="notion-property-row">
-        <div class="notion-property-key"><span>🏷️</span> <span data-i18n="doc.prop_status">Status</span></div>
-        <div class="notion-property-value">
-          <span class="notion-tag" data-pagefind-filter="Status">{status}</span>
-          {audit?.status && (
-            <span class="notion-tag" style="margin-left: 6px; background-color: var(--bg-hover);">
-              <span data-i18n="doc.prop_audit">Auditoria:</span> {audit.status}
-            </span>
-          )}
+    <div class="g-doc-meta">
+      <div class="g-doc-meta-item">
+        <div class="g-doc-meta-key" data-i18n="doc.prop_status">Status</div>
+        <div class="g-doc-meta-value">
+          <span data-pagefind-filter="Status">{status}</span>
+          {audit?.status && <> · <span data-i18n="doc.prop_audit">Auditoria:</span> {audit.status}</>}
         </div>
       </div>
-
       {domain && (
-        <div class="notion-property-row">
-          <div class="notion-property-key"><span>📂</span> <span data-i18n="doc.prop_domain">Domínio</span></div>
-          <div class="notion-property-value">
-            <span class="notion-tag" data-pagefind-filter="Categoria" style="font-weight: 500;">
-              {domain}
-            </span>
-            {subdomain && (
-              <span style="margin-left: 6px; font-size: 13px; color: var(--text-muted);">
-                › <span data-pagefind-filter="Subcategoria">{subdomain}</span>
-              </span>
-            )}
+        <div class="g-doc-meta-item">
+          <div class="g-doc-meta-key" data-i18n="doc.prop_domain">Domínio</div>
+          <div class="g-doc-meta-value">
+            <span data-pagefind-filter="Categoria">{domain}</span>
+            {subdomain && <> › <span data-pagefind-filter="Subcategoria">{subdomain}</span></>}
           </div>
         </div>
       )}
-
-      <div class="notion-property-row">
-        <div class="notion-property-key"><span>🔢</span> <span data-i18n="doc.prop_version">Versão</span></div>
-        <div class="notion-property-value">{version}</div>
+      <div class="g-doc-meta-item">
+        <div class="g-doc-meta-key" data-i18n="doc.prop_version">Versão</div>
+        <div class="g-doc-meta-value">{version}</div>
       </div>
-
       {anchors.length > 0 && (
-        <div class="notion-property-row">
-          <div class="notion-property-key"><span>🎓</span> <span data-i18n="doc.prop_anchors">Âncoras</span></div>
-          <div class="notion-property-value" data-pagefind-meta="anchors">
-            {anchors.join(' • ')}
-          </div>
+        <div class="g-doc-meta-item">
+          <div class="g-doc-meta-key" data-i18n="doc.prop_anchors">Âncoras</div>
+          <div class="g-doc-meta-value" data-pagefind-meta="anchors">{anchors.join(' • ')}</div>
         </div>
       )}
-
       {tags.length > 0 && (
-        <div class="notion-property-row">
-          <div class="notion-property-key"><span>🔖</span> <span data-i18n="doc.prop_tags">Tags</span></div>
-          <div class="notion-property-value">
+        <div class="g-doc-meta-item">
+          <div class="g-doc-meta-key" data-i18n="doc.prop_tags">Tags</div>
+          <div class="g-doc-meta-value">
             <div class="notion-tags">
               {tags.map((tag: string) => (
-                <span class="notion-tag" data-pagefind-filter="Tags">
-                  #{tag}
-                </span>
+                <span class="notion-tag" data-pagefind-filter="Tags">#{tag}</span>
               ))}
             </div>
           </div>
@@ -146,42 +168,106 @@ const breadcrumbs = [
       )}
     </div>
 
-    <!-- Resumo Canônico Callout -->
-    {summary && (
-      <div class="notion-callout" data-pagefind-meta="summary">
-        <div class="notion-callout-icon" data-pagefind-ignore>💡</div>
-        <div class="notion-callout-body">
-          <strong data-i18n="doc.callout_synthesis">Síntese Conceitual:</strong> {summary}
+    {currentSlug === 'hicks-law' && (
+      <figure class="g-figure" data-pagefind-ignore>
+        <div class="g-figure-head">
+          <span class="g-kicker">Figura 01 — Tempo de decisão × opções</span>
+          <span class="g-figure-formula"><em>T</em> = <em>b</em> · log<sub>2</sub>(<em>n</em> + 1)</span>
         </div>
-      </div>
+        <svg id="hick-svg" viewBox="0 0 720 320" role="img" aria-label="Curva logarítmica da Lei de Hick: o tempo de decisão cresce rápido nas primeiras opções e desacelera depois.">
+          <line x1="56" y1="272" x2="696" y2="272" stroke="currentColor" stroke-width="1.5" opacity="0.35" />
+          <line x1="56" y1="24" x2="56" y2="272" stroke="currentColor" stroke-width="1.5" opacity="0.35" />
+          <path id="hick-path" fill="none" stroke="#e30613" stroke-width="3.5" stroke-linecap="round" />
+          <circle id="hick-dot" r="8" fill="#e30613" stroke="#fff" stroke-width="2.5" />
+          <text x="56" y="300" font-size="12" fill="currentColor" opacity="0.6" font-family="JetBrains Mono, monospace">1 opção</text>
+          <text x="696" y="300" font-size="12" fill="currentColor" opacity="0.6" text-anchor="end" font-family="JetBrains Mono, monospace">64 opções</text>
+          <text x="48" y="32" font-size="12" fill="currentColor" opacity="0.6" text-anchor="end" font-family="JetBrains Mono, monospace">T</text>
+        </svg>
+        <div class="g-figure-controls">
+          <label for="hick-range">Opções (n)</label>
+          <input type="range" id="hick-range" min="1" max="64" step="1" value="8" />
+          <span class="g-figure-readout" id="hick-readout"></span>
+        </div>
+        <figcaption class="g-figure-caption">
+          Arraste para variar o número de opções: sair de 1 para 2 custa muito mais tempo de decisão
+          do que sair de 32 para 64 — é a curva logarítmica de Hick (1952) e Hyman (1953) em ação.
+          Agrupar e revelar progressivamente achata a curva na prática.
+        </figcaption>
+        <script is:inline>
+          (function () {
+            var range = document.getElementById('hick-range');
+            var path = document.getElementById('hick-path');
+            var dot = document.getElementById('hick-dot');
+            var readout = document.getElementById('hick-readout');
+            if (!range || !path || !dot || !readout) return;
+            var B = 150, X0 = 56, X1 = 696, Y0 = 272, Y1 = 36;
+            function t(n) { return B * Math.log2(n + 1); }
+            var tMax = t(64);
+            function x(n) { return X0 + (Math.log2(n) / 6) * (X1 - X0); }
+            function y(n) { return Y0 - (t(n) / tMax) * (Y0 - Y1); }
+            var d = '';
+            for (var n = 1; n <= 64; n += 0.5) {
+              d += (n === 1 ? 'M' : 'L') + x(n).toFixed(1) + ' ' + y(n).toFixed(1) + ' ';
+            }
+            path.setAttribute('d', d);
+            function update() {
+              var n = parseInt(range.value, 10);
+              dot.setAttribute('cx', x(n).toFixed(1));
+              dot.setAttribute('cy', y(n).toFixed(1));
+              var delta = Math.round(t(Math.min(n * 2, 128)) - t(n));
+              readout.innerHTML = n + ' opções → <span class="g-readout-accent">' +
+                Math.round(t(n)) + ' ms</span> · dobrar: +' + delta + ' ms';
+            }
+            range.addEventListener('input', update);
+            update();
+          })();
+        </script>
+      </figure>
     )}
 
-    <!-- Corpo do Verbete (As 5 Seções Obrigatórias) -->
     <div class="notion-content">
       <Content />
     </div>
 
-    <!-- Seção Minimalista de Backlinks (Mencionado em) -->
     {backlinks.length > 0 && (
       <div class="notion-backlinks" data-pagefind-ignore>
-        <div class="notion-backlinks-header">
-          <span class="notion-backlinks-icon">🔗</span>
-          <span class="notion-backlinks-title" data-i18n="doc.backlinks_title" data-i18n-count={backlinks.length}>
-            Mencionado em ({backlinks.length})
-          </span>
-        </div>
+        <span class="notion-backlinks-title" data-i18n="doc.backlinks_title" data-i18n-count={backlinks.length}>
+          Mencionado em ({backlinks.length})
+        </span>
         <div class="notion-backlinks-list">
           {backlinks.map((bl) => (
-            <a href={`/design-grimoar/${bl.slug}`} class="notion-backlink-item">
-              <span class="notion-backlink-item-icon">📄</span>
-              <div class="notion-backlink-item-content">
-                <span class="notion-backlink-item-title">{bl.title}</span>
-                {bl.domain && <span class="notion-backlink-item-domain">{bl.domain}</span>}
-              </div>
+            <a href={`${cleanBase}/${bl.slug}`} class="notion-backlink-item">
+              <span class="notion-backlink-item-title">{bl.title}</span>
+              {bl.domain && <span class="notion-backlink-item-domain">{domainNames[bl.domain]?.name || bl.domain} →</span>}
             </a>
           ))}
         </div>
       </div>
     )}
+
+    <nav class="g-doc-nav" aria-label="Navegação entre verbetes" data-pagefind-ignore>
+      {prevDoc ? (
+        <a href={`${cleanBase}/${slugOf(prevDoc)}`}>
+          <span class="g-nav-dir">← Verbete anterior</span>
+          <span class="g-nav-title">{prevDoc.data.title}</span>
+        </a>
+      ) : (
+        <a href={`${cleanBase}/`}>
+          <span class="g-nav-dir">← Voltar</span>
+          <span class="g-nav-title">Índice do Grimoar</span>
+        </a>
+      )}
+      {nextDoc ? (
+        <a class="g-nav-next" href={`${cleanBase}/${slugOf(nextDoc)}`}>
+          <span class="g-nav-dir">Próximo verbete →</span>
+          <span class="g-nav-title">{nextDoc.data.title}</span>
+        </a>
+      ) : (
+        <a class="g-nav-next" href={`${cleanBase}/`}>
+          <span class="g-nav-dir">Voltar →</span>
+          <span class="g-nav-title">Índice do Grimoar</span>
+        </a>
+      )}
+    </nav>
   </article>
 </NotionLayout>

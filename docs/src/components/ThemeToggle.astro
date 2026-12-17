@@ -1,10 +1,10 @@
 ---
-// ThemeToggle.astro — Notion-Style Theme Switcher
+// ThemeToggle.astro — alternância claro/escuro (inversão preto/branco)
 ---
 
 <button id="theme-toggle" class="notion-theme-toggle" aria-label="Alternar modo escuro/claro" title="Alternar tema">
-  <span id="theme-icon" aria-hidden="true">🌓</span>
-  <span id="theme-label" style="font-size: 12px; font-weight: 500;">Tema</span>
+  <span id="theme-icon" aria-hidden="true">◐</span>
+  <span id="theme-label">Tema</span>
 </button>
 
 <script is:inline>
@@ -21,7 +21,7 @@
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       if (iconSpan) {
-        iconSpan.textContent = theme === 'dark' ? '🌙' : '☀️';
+        iconSpan.textContent = theme === 'dark' ? '○' : '●';
       }
     }
 
