@@ -15,7 +15,8 @@
     "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2864034/",
     "https://lawsofux.com/peak-end-rule/",
     "https://www.nngroup.com/articles/peak-end-rule",
-    "https://www.nngroup.com/articles/mental-models/"
+    "https://www.nngroup.com/articles/mental-models/",
+    "https://lawsofux.com/von-restorff-effect/"
   ],
   "history": [
     {
@@ -129,6 +130,13 @@
       "title": "Mental Model",
       "sourceId": "nngroup",
       "processedAt": "2026-12-18T16:52:32.474Z"
+    },
+    {
+      "url": "https://lawsofux.com/von-restorff-effect/",
+      "slug": "von-restorff-effect",
+      "title": "Von Restorff Effect",
+      "sourceId": "lawsofux",
+      "processedAt": "2026-12-18T18:27:12.719Z"
     }
   ]
 }
