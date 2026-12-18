@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ConceptLock } from './concept-lock.js';
+import { ConceptLock, conceptKey, listPublishedConcepts } from './concept-lock.js';
 
 /**
- * Fila editorial por domínio (Fase 2): taxonomia/fila.json é o plano
- * versionado. Ordem estrita 01→07: só avança de domínio quando os
- * candidatos pendentes do domínio atual terminam ou entram em quarentena.
+ * Fila editorial por domínio: taxonomia/fila.json é o plano versionado.
+ * População equilibrada (decisão de Arthur, 18/12/2026): cada rodada escolhe
+ * o domínio com MENOS verbetes únicos publicados, para os 7 domínios
+ * crescerem por igual em vez de esgotar o 01 antes de tocar nos demais.
+ * Desempate pela ordem dos domínios (01→07) e pela ordem da fila.
  */
 
 export interface FilaCandidate {
@@ -52,8 +54,24 @@ export interface NextCandidatesResult {
 }
 
 /**
- * Seleciona os próximos candidatos respeitando a ordem por domínio,
- * a trava anti-duplicação e a quarentena (chave por conceito+URL).
+ * Verbetes únicos publicados por domínio (duplicatas contam uma vez).
+ */
+export function publishedCountByDomain(taxonomyDir: string = 'taxonomia'): Map<string, number> {
+  const seen = new Set<string>();
+  const counts = new Map<string, number>();
+  for (const concept of listPublishedConcepts(taxonomyDir)) {
+    const key = conceptKey(concept.title);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    counts.set(concept.domain, (counts.get(concept.domain) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * Seleciona os próximos candidatos equilibrando os domínios: sempre o
+ * domínio com menos verbetes publicados primeiro, respeitando a trava
+ * anti-duplicação e a quarentena (chave por conceito+URL).
  */
 export function selectNextCandidates(
   fila: Fila,
@@ -61,18 +79,21 @@ export function selectNextCandidates(
   options: {
     conceptLock?: ConceptLock;
     isQuarantined?: (key: string) => boolean;
+    publishedCounts?: Map<string, number>;
   } = {}
 ): NextCandidatesResult {
   const lock = options.conceptLock ?? new ConceptLock();
   const isQuarantined = options.isQuarantined ?? (() => false);
+  const counts = new Map(options.publishedCounts ?? publishedCountByDomain());
   const candidates: FilaCandidate[] = [];
-  const dominiosEsgotados: string[] = [];
   const barrados: string[] = [];
-  let dominioAtual: string | null = null;
 
   const ordered = [...fila.dominios].sort((a, b) => a.dominio.localeCompare(b.dominio));
+
+  // Elegíveis por domínio, na ordem da fila
+  const eligible = new Map<string, FilaCandidate[]>();
   for (const domain of ordered) {
-    let domainHasPending = false;
+    const list: FilaCandidate[] = [];
     for (const candidate of domain.candidatos) {
       if (candidate.status === 'concluido') continue;
       if (candidate.status === 'fonte-pendente-verificacao' || !candidate.url) continue;
@@ -81,21 +102,36 @@ export function selectNextCandidates(
         continue;
       }
       if (isQuarantined(quarantineKey(candidate))) continue;
-      domainHasPending = true;
-      if (candidates.length < batchSize) {
-        candidates.push(candidate);
-        dominioAtual = domain.dominio;
+      list.push(candidate);
+    }
+    eligible.set(domain.dominio, list);
+  }
+
+  const dominiosEsgotados = ordered
+    .filter((d) => (eligible.get(d.dominio) ?? []).length === 0)
+    .map((d) => d.dominio);
+
+  while (candidates.length < batchSize) {
+    // Domínio com menos publicados (desempate: ordem 01→07)
+    let best: string | null = null;
+    for (const domain of ordered) {
+      if ((eligible.get(domain.dominio) ?? []).length === 0) continue;
+      if (best === null || (counts.get(domain.dominio) ?? 0) < (counts.get(best) ?? 0)) {
+        best = domain.dominio;
       }
     }
-    if (candidates.length >= batchSize) break;
-    if (!domainHasPending) {
-      dominiosEsgotados.push(domain.dominio);
-      continue;
-    }
-    // Domínio atual ainda tem pendentes: ordem estrita, não avança.
-    if (candidates.length > 0) break;
+    if (best === null) break;
+    const candidate = eligible.get(best)!.shift()!;
+    candidates.push(candidate);
+    counts.set(best, (counts.get(best) ?? 0) + 1);
   }
-  return { candidates, dominioAtual, dominiosEsgotados, barradosPorDuplicacao: barrados };
+
+  return {
+    candidates,
+    dominioAtual: candidates[0]?.dominio ?? null,
+    dominiosEsgotados,
+    barradosPorDuplicacao: barrados,
+  };
 }
 
 export function quarantineKey(candidate: Pick<FilaCandidate, 'url' | 'conceito'>): string {

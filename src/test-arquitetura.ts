@@ -32,9 +32,16 @@ async function main() {
   assert.strictEqual(lock.isPublished("Fitts's Law"), true, 'Fitts barrado');
   assert.strictEqual(lock.isPublished('Peak-End Rule'), true, 'Peak-End barrado');
   assert.strictEqual(conceptKey('fittss-law'), conceptKey("Fitts's Law"), 'slug duplicado normalizado');
+  assert.strictEqual(lock.isPublished('Mental Models'), true, 'plural barrado (Mental Model já publicado)');
   const next = selectNextCandidates(fila!, 1, {});
-  assert.strictEqual(next.dominioAtual, '01-psicologia-cognitiva', 'ordem estrita começa no domínio 01');
-  assert.strictEqual(next.candidates[0].conceito, 'Von Restorff Effect', 'próximo candidato');
+  assert.strictEqual(next.dominioAtual, '03-ui-visual-design', 'equilíbrio: domínio vazio primeiro');
+  assert.strictEqual(next.candidates[0].conceito, 'Aesthetic-Usability Effect', 'próximo candidato');
+  const lote = selectNextCandidates(fila!, 5, {});
+  assert.deepStrictEqual(
+    lote.candidates.map((c) => c.dominio),
+    ['03-ui-visual-design', '04-design-systems', '05-product-design-strategy', '06-designops-engineering', '07-ia-e-design'],
+    'rodízio equilibrado entre domínios'
+  );
   const domain07 = fila!.dominios.find((d) => d.dominio === '07-ia-e-design');
   assert.strictEqual(domain07?.candidatos.length, 20, 'domínio 07 com 20 candidatos');
   console.log('✅ Fase 2/3: fila por domínio, trava e Domínio 07');

@@ -20,7 +20,12 @@ export function normalizeConcept(value: string): string {
 
 /** Chave canônica: remove espaços e o "s" duplicado de slugs como fittss. */
 export function conceptKey(value: string): string {
-  return normalizeConcept(value).replace(/\s+/g, '').replace(/ss(?=law|effect|rule)/g, 's');
+  return normalizeConcept(value)
+    .split(' ')
+    // singular/plural: "Mental Models" == "Mental Model", "Laws" == "Law"
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .join('')
+    .replace(/ss(?=law|effect|rule)/g, 's');
 }
 
 export interface PublishedConcept {

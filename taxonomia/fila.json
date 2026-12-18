@@ -48,7 +48,7 @@
           "sourceId": "lawsofux",
           "dominio": "01-psicologia-cognitiva",
           "subdominio": "vieses-cognitivos",
-          "status": "pendente"
+          "status": "concluido"
         },
         {
           "conceito": "Mental Models",
@@ -57,7 +57,7 @@
           "sourceId": "nngroup",
           "dominio": "01-psicologia-cognitiva",
           "subdominio": "03-modelos-mentais-e-vieses",
-          "status": "pendente"
+          "status": "concluido"
         },
         {
           "conceito": "Gestalt Principles of Perception",
