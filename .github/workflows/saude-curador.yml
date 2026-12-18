@@ -1,0 +1,38 @@
+name: Saúde do Curador (teste de contrato semanal)
+
+on:
+  schedule:
+    - cron: '0 12 * * 1' # segundas, 09:00 America/Recife
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  contrato:
+    name: Teste de contrato (fila, embeddings locais, provedores)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache do modelo de embeddings locais (ONNX)
+        uses: actions/cache@v4
+        with:
+          path: .cache/transformers
+          key: transformers-multilingual-e5-small-v1
+      - name: Teste de contrato
+        env:
+          TRANSFORMERS_CACHE_DIR: .cache/transformers
+          LEXICOGRAPHER_API_KEY: ${{ secrets.LEXICOGRAPHER_API_KEY }}
+          LEXICOGRAPHER_BASE_URL: ${{ secrets.LEXICOGRAPHER_BASE_URL }}
+          LEXICOGRAPHER_MODEL: ${{ secrets.LEXICOGRAPHER_MODEL }}
+          ACADEMIC_AUDITOR_API_KEY: ${{ secrets.ACADEMIC_AUDITOR_API_KEY }}
+          ACADEMIC_AUDITOR_BASE_URL: ${{ secrets.ACADEMIC_AUDITOR_BASE_URL }}
+          ACADEMIC_AUDITOR_MODEL: ${{ secrets.ACADEMIC_AUDITOR_MODEL }}
+        run: npm run teste:contrato
