@@ -526,7 +526,9 @@ a.g-row:hover .g-row-num { color: var(--accent); }
   line-height: 1.45;
   color: var(--ink);
 }
-.notion-content hr { border: 0; border-top: 1px solid var(--line-soft); margin: 44px 0; }
+/* Separador de seção: só a linha grossa do título seguinte marca a quebra;
+   a linha cinza do <hr> do markdown é redundante e fica oculta. */
+.notion-content hr { display: none; }
 .notion-content code {
   font-family: var(--font-mono);
   font-size: 0.86em;
