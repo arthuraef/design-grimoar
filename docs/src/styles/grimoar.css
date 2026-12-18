@@ -458,20 +458,14 @@ a.g-row:hover .g-row-num { color: var(--accent); }
   letter-spacing: -0.01em;
 }
 
-.g-doc-meta {
-  display: grid;
-  /* Grade fixa de 4 colunas ocupando toda a largura da coluna do verbete:
-     status, domínio, versão e âncoras (mais larga, concentra as referências).
-     O auto-fit anterior criava trilhas vazias e encolhia o bloco. */
-  grid-template-columns: 1fr 1.2fr 0.55fr 1.7fr;
-  width: 100%;
-  gap: 0;
-  margin-top: clamp(36px, 5vw, 52px);
-  border-top: 1px solid var(--line-soft);
+.g-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
-.g-doc-meta-item { padding: 16px 20px 16px 0; border-bottom: 1px solid var(--line-soft); }
-.g-doc-meta-key { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-.g-doc-meta-value { font-size: 14.5px; font-weight: 600; line-height: 1.45; overflow-wrap: break-word; }
 
 .notion-tag {
   display: inline-block;
@@ -483,8 +477,6 @@ a.g-row:hover .g-row-num { color: var(--accent); }
   margin: 0 4px 4px 0;
   color: var(--ink-soft);
 }
-/* Tags em linha: largura total da grade de metadados, fluxo horizontal */
-.g-doc-meta-tags { grid-column: 1 / -1; }
 .notion-tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px; }
 .notion-tags .notion-tag { margin: 0; white-space: nowrap; }
 
@@ -753,7 +745,6 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
   html:not([data-lang='en']) .g-flag-us { display: none; }
   html[data-theme='dark'] .g-icon-moon { display: none; }
   html:not([data-theme='dark']) .g-icon-sun { display: none; }
-  .g-doc-meta { grid-template-columns: 1fr 1fr; }
   .g-section, .g-summary { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .g-section-label { padding-top: 0; }
   .g-section-label .g-kicker { position: static; }

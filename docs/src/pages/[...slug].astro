@@ -145,45 +145,16 @@ const breadcrumbs = [
       </div>
     )}
 
-    <div class="g-doc-meta">
-      <div class="g-doc-meta-item">
-        <div class="g-doc-meta-key" data-i18n="doc.prop_status">Status</div>
-        <div class="g-doc-meta-value">
-          <span data-pagefind-filter="Status">{status}</span>
-          {audit?.status && <> · <span data-i18n="doc.prop_audit">Auditoria:</span> {audit.status}</>}
-        </div>
-      </div>
-      {domain && (
-        <div class="g-doc-meta-item">
-          <div class="g-doc-meta-key" data-i18n="doc.prop_domain">Domínio</div>
-          <div class="g-doc-meta-value">
-            <span data-pagefind-filter="Categoria">{domain}</span>
-            {subdomain && <> › <span data-pagefind-filter="Subcategoria">{subdomain}</span></>}
-          </div>
-        </div>
-      )}
-      <div class="g-doc-meta-item">
-        <div class="g-doc-meta-key" data-i18n="doc.prop_version">Versão</div>
-        <div class="g-doc-meta-value">{version}</div>
-      </div>
-      {anchors.length > 0 && (
-        <div class="g-doc-meta-item">
-          <div class="g-doc-meta-key" data-i18n="doc.prop_anchors">Âncoras</div>
-          <div class="g-doc-meta-value" data-pagefind-meta="anchors">{anchors.join(' • ')}</div>
-        </div>
-      )}
-      {tags.length > 0 && (
-        <div class="g-doc-meta-item g-doc-meta-tags">
-          <div class="g-doc-meta-key" data-i18n="doc.prop_tags">Tags</div>
-          <div class="g-doc-meta-value">
-            <div class="notion-tags">
-              {tags.map((tag: string) => (
-                <span class="notion-tag" data-pagefind-filter="Tags">#{tag}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+    {/* Metadados só para a busca (Pagefind): status/domínio/tags não são
+        exibidos no verbete — poluição visual, decisão de Arthur 18/12/2026. */}
+    <div class="g-sr-only" aria-hidden="true">
+      <span data-pagefind-filter="Status">{status}</span>
+      {domain && <span data-pagefind-filter="Categoria">{domain}</span>}
+      {subdomain && <span data-pagefind-filter="Subcategoria">{subdomain}</span>}
+      {anchors.length > 0 && <span data-pagefind-meta="anchors">{anchors.join(' • ')}</span>}
+      {tags.map((tag: string) => (
+        <span data-pagefind-filter="Tags">{tag}</span>
+      ))}
     </div>
 
     {currentSlug === 'hicks-law' && (
