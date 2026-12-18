@@ -12,7 +12,8 @@
     "https://lawsofux.com/hicks-law/",
     "https://doi.org/10.1080/17470215208416600",
     "https://lawsofux.com/millers-law/",
-    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2864034/"
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2864034/",
+    "https://lawsofux.com/peak-end-rule/"
   ],
   "history": [
     {
@@ -105,6 +106,13 @@
       "title": "Miller's Law",
       "sourceId": "existing-file",
       "processedAt": "2026-11-06T00:00:00Z"
+    },
+    {
+      "url": "https://lawsofux.com/peak-end-rule/",
+      "slug": "peak-end-rule",
+      "title": "Peak-End Rule",
+      "sourceId": "lawsofux",
+      "processedAt": "2026-12-18T13:24:20.351Z"
     }
   ]
 }
