@@ -17,7 +17,8 @@
     "https://www.nngroup.com/articles/peak-end-rule",
     "https://www.nngroup.com/articles/mental-models/",
     "https://lawsofux.com/von-restorff-effect/",
-    "https://en.wikipedia.org/wiki/Von_Restorff_effect"
+    "https://en.wikipedia.org/wiki/Von_Restorff_effect",
+    "https://lawsofux.com/aesthetic-usability-effect/"
   ],
   "history": [
     {
@@ -145,6 +146,13 @@
       "title": "Von Restorff Effect",
       "sourceId": "existing-file",
       "processedAt": "2026-11-06T00:00:00Z"
+    },
+    {
+      "url": "https://lawsofux.com/aesthetic-usability-effect/",
+      "slug": "aesthetic-usability-effect",
+      "title": "Aesthetic-Usability Effect",
+      "sourceId": "lawsofux",
+      "processedAt": "2026-12-18T22:28:16.262Z"
     }
   ]
 }
