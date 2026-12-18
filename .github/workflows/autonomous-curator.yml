@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: autonomous-curator
@@ -49,7 +50,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.PAT_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -64,6 +65,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://grimoar:grimoar_secure_pass@localhost:5432/design_grimoar
         run: npm run db:init
+
+      - name: Registrar HEAD antes da curadoria
+        id: head_before
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Executar Autonomous Curator (Batch)
         env:
@@ -86,7 +91,7 @@ jobs:
           ACADEMIC_AUDITOR_MODEL: ${{ secrets.ACADEMIC_AUDITOR_MODEL || 'gemini-3.5-flash-lite' }}
           ACADEMIC_AUDITOR_TEMPERATURE: '0.1'
           VERIFICATION_LOOP_MAX_ATTEMPTS: '3'
-          GITHUB_TOKEN: ${{ secrets.PAT_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPO: arthuraef/design-grimoar
           GITHUB_BRANCH: main
           STATIC_SITE_CONTENT_DIR: ./docs/src/content/docs
@@ -111,4 +116,22 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git commit --allow-empty -m "chore(keep-alive): pulse commit to maintain active cron schedule"
             git push origin main
+          fi
+
+      - name: Disparar deploy se houver verbete novo
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Pushes feitos com GITHUB_TOKEN nao disparam outros workflows,
+          # entao o deploy (GitHub Pages) precisa ser acionado explicitamente.
+          git fetch origin main --quiet
+          REMOTE_SHA=$(git rev-parse origin/main)
+          echo "HEAD antes: ${{ steps.head_before.outputs.sha }}"
+          echo "HEAD agora: $REMOTE_SHA"
+          if [ "$REMOTE_SHA" != "${{ steps.head_before.outputs.sha }}" ]; then
+            echo "Main avancou; disparando deploy..."
+            gh workflow run deploy.yml --ref main
+          else
+            echo "Nenhum commit novo; deploy nao necessario."
           fi
