@@ -96,7 +96,7 @@ export class FirecrawlScraperClient {
     this.enforceLeastPrivilege();
 
     const baseUrl = this.apiUrl.endsWith('/') ? this.apiUrl.slice(0, -1) : this.apiUrl;
-    const endpoint = `${baseUrl}/v1/scrape`;
+    const endpoint = `${baseUrl}/v2/scrape`;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

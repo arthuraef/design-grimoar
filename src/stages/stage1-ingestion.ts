@@ -31,7 +31,7 @@ export async function scrapeUrlWithFirecrawl(
     );
   }
 
-  const endpoint = baseUrl.endsWith('/') ? `${baseUrl}v1/scrape` : `${baseUrl}/v1/scrape`;
+  const endpoint = baseUrl.endsWith('/') ? `${baseUrl}v2/scrape` : `${baseUrl}/v2/scrape`;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
