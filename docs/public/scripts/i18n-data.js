@@ -324,8 +324,8 @@ window.GRIMOAR_I18N = {
       'en': 'Domain',
     },
     'doc.summary_label': {
-      'pt-BR': 'Em 30 segundos',
-      'en': 'In 30 seconds',
+      'pt-BR': 'Em essência',
+      'en': 'In essence',
     },
     'doc.nav_aria': {
       'pt-BR': 'Navegação entre verbetes',
