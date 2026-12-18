@@ -132,7 +132,6 @@ O alinhamento preciso entre o Mental Model e o modelo operacional da aplicação
 
 # 5. Referências Cruzadas ([[WikiLinks]]) e Fontes
 
-### Referências Cruzadas
 * [[JakobsLaw]] — Lei de usabilidade que estabelece que os modelos mentais são moldados predominantemente pelo tempo investido fora da aplicação atual.
 * [[Skeuomorphism]] — Estratégia de design baseada na emulação de objetos e comportamentos físicos para facilitar a construção de novos modelos mentais.
 * [[CardSorting]] — Método de pesquisa qualitativa empregado no descobrimento das estruturas de categorização mental dos usuários.

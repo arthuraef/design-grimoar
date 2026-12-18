@@ -73,7 +73,6 @@ Esse mecanismo altera a consolidação da memória no traço mnêmico (*memory t
 
 # 5. Referências Cruzadas ([[WikiLinks]]) e Fontes
 
-### Referências Cruzadas
 *   [[Visual Hierarchy]]
 *   [[Cognitive Load]]
 *   [[Banner Blindness]]

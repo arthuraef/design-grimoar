@@ -286,3 +286,15 @@ export function validateVerbete(markdownContent: string): ValidationResult {
     errors,
   };
 }
+
+/**
+ * Remove o subtítulo redundante "### Referências Cruzadas" logo após o título
+ * da seção 5, que o sintetizador costuma gerar duplicando o cabeçalho.
+ * Determinístico: aplicado pelo publisher antes de gravar o verbete.
+ */
+export function removerSubtituloDuplicadoSecao5(markdown: string): string {
+  return markdown.replace(
+    /(^# 5\.\s+Referências Cruzadas[^\n]*\n)\s*#{2,3}\s+Referências Cruzadas\s*\n/m,
+    '$1\n'
+  );
+}

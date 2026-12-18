@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { validateVerbete } from './schema.js';
+import { validateVerbete, removerSubtituloDuplicadoSecao5 } from './schema.js';
 
 const samplePath = path.resolve('taxonomia/template-verbete.md');
 console.log(`Lendo verbete de teste: ${samplePath}`);
@@ -18,3 +18,12 @@ if (result.isValid) {
   }
   process.exit(1);
 }
+
+// Subtítulo duplicado da seção 5 deve ser removido deterministicamente
+const dup = '# 5. Referências Cruzadas ([[WikiLinks]]) e Fontes\n\n### Referências Cruzadas\n* [[Affordance]]\n\n### Fontes Bibliográficas\n';
+const limpo = removerSubtituloDuplicadoSecao5(dup);
+if (limpo.includes('### Referências Cruzadas') || !limpo.includes('### Fontes Bibliográficas')) {
+  console.error('❌ removerSubtituloDuplicadoSecao5 falhou:', JSON.stringify(limpo));
+  process.exit(1);
+}
+console.log('✅ Subtítulo duplicado da seção 5 removido corretamente.');

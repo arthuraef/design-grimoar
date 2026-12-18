@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import pg from 'pg';
 import { toSql } from 'pgvector/pg';
-import { VerbeteFrontmatter, MANDATORY_SECTIONS, extractFrontmatterAndBody, validateVerbete } from '../../schema.js';
+import { VerbeteFrontmatter, MANDATORY_SECTIONS, extractFrontmatterAndBody, validateVerbete, removerSubtituloDuplicadoSecao5 } from '../../schema.js';
 import { SemanticRouter } from '../plugin-ingestor/semantic-router.js';
 import { EmbeddingsCache, CachedSectionEmbedding } from '../../utils/embeddings-cache.js';
 import { embedLocal, LocalVectorStore } from '../../utils/local-embeddings.js';
@@ -245,6 +245,8 @@ export class PublisherService {
    * integrem a publicação canônica ou a busca pública.
    */
   async publish(frontmatter: VerbeteFrontmatter, markdownContent: string): Promise<PublishResult> {
+    // Normalização determinística: sem subtítulo duplicado na seção 5
+    markdownContent = removerSubtituloDuplicadoSecao5(markdownContent);
     console.log(`\n📦 [Publisher]: Iniciando processamento de publicação de "${frontmatter.title}" (${frontmatter.slug})...`);
 
     // Gate de Publicação Canônica (Objetivo 6)

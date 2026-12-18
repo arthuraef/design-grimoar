@@ -75,7 +75,6 @@ A correta aplicação da Miller's Law afeta métricas cruciais de *usability* (u
 
 # 5. Referências Cruzadas ([[WikiLinks]]) e Fontes
 
-### Referências Cruzadas
 - [[Chunking]]
 - [[CognitiveLoad]]
 - [[HicksLaw]]
