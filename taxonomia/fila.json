@@ -1,0 +1,457 @@
+{
+  "versao": 1,
+  "descricao": "Plano editorial do curador: populacao em ordem estrita por dominio (01->07). Conceito ja publicado nunca reentra (trava anti-duplicacao). status: concluido|pendente|fonte-pendente-verificacao",
+  "dominios": [
+    {
+      "dominio": "01-psicologia-cognitiva",
+      "candidatos": [
+        {
+          "conceito": "Jakob's Law",
+          "url": "https://lawsofux.com/jakobs-law/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "03-modelos-mentais-e-vieses",
+          "status": "concluido"
+        },
+        {
+          "conceito": "Hick's Law",
+          "url": "https://lawsofux.com/hicks-law/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "teoria-da-informacao-e-decisao",
+          "status": "concluido"
+        },
+        {
+          "conceito": "Miller's Law",
+          "url": "https://lawsofux.com/millers-law/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "processamento-de-informacao",
+          "status": "concluido"
+        },
+        {
+          "conceito": "Peak-End Rule",
+          "url": "https://lawsofux.com/peak-end-rule/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "vieses-cognitivos",
+          "status": "concluido"
+        },
+        {
+          "conceito": "Von Restorff Effect",
+          "url": "https://lawsofux.com/von-restorff-effect/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "vieses-cognitivos",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Mental Models",
+          "url": "https://www.nngroup.com/articles/mental-models/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "03-modelos-mentais-e-vieses",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Gestalt Principles of Perception",
+          "url": "https://www.interaction-design.org/literature/article/gestalt-principles-of-perception",
+          "fonte": "ixdf",
+          "sourceId": "ixdf",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "01-percepcao-e-gestalt",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Cognitive Fluency in UX",
+          "url": "https://uxdesign.cc/designing-for-cognitive-fluency-9e05d045efc1",
+          "fonte": "ux-collective",
+          "sourceId": "ux-collective",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "02-carga-cognitiva-e-memoria",
+          "status": "pendente"
+        }
+      ]
+    },
+    {
+      "dominio": "02-ux-interaction-design",
+      "candidatos": [
+        {
+          "conceito": "Fitts's Law",
+          "url": "https://lawsofux.com/fitts-law/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "ergonomia-e-interacao",
+          "status": "concluido"
+        },
+        {
+          "conceito": "10 Usability Heuristics",
+          "url": "https://www.nngroup.com/articles/ten-usability-heuristics/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "05-heuristicas-e-usabilidade",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Progressive Disclosure",
+          "url": "https://www.nngroup.com/articles/progressive-disclosure/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "arquitetura-de-informacao",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Visibility of System Status",
+          "url": "https://www.nngroup.com/articles/visibility-system-status/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "05-heuristicas-e-usabilidade",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Gulf of Execution and Evaluation",
+          "url": "https://www.interaction-design.org/literature/article/the-gulf-of-execution-and-evaluation",
+          "fonte": "ixdf",
+          "sourceId": "ixdf",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "02-affordances-e-signifiers",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Feedforward",
+          "url": "https://www.interaction-design.org/literature/article/feedforward-in-interaction-design",
+          "fonte": "ixdf",
+          "sourceId": "ixdf",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "02-affordances-e-signifiers",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Inclusive & Accessible Interaction",
+          "url": "https://developer.apple.com/design/human-interface-guidelines/accessibility",
+          "fonte": "apple-hig",
+          "sourceId": "apple-hig",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "acessibilidade",
+          "status": "pendente"
+        }
+      ]
+    },
+    {
+      "dominio": "03-ui-visual-design",
+      "candidatos": [
+        {
+          "conceito": "Aesthetic-Usability Effect",
+          "url": "https://lawsofux.com/aesthetic-usability-effect/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "03-ui-visual-design",
+          "subdominio": "fundamentos-visuais",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Feedback & Haptics",
+          "url": "https://developer.apple.com/design/human-interface-guidelines/feedback",
+          "fonte": "apple-hig",
+          "sourceId": "apple-hig",
+          "dominio": "03-ui-visual-design",
+          "subdominio": "04-microinteracoes-e-motion",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Spatial Layout",
+          "url": "https://developer.apple.com/design/human-interface-guidelines/spatial-layout",
+          "fonte": "apple-hig",
+          "sourceId": "apple-hig",
+          "dominio": "03-ui-visual-design",
+          "subdominio": "layout-e-grade",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Motion Easing and Choreography",
+          "url": "https://m3.material.io/styles/motion/overview",
+          "fonte": "material-design",
+          "sourceId": "material-design",
+          "dominio": "03-ui-visual-design",
+          "subdominio": "04-microinteracoes-e-motion",
+          "status": "pendente"
+        }
+      ]
+    },
+    {
+      "dominio": "04-design-systems",
+      "candidatos": [
+        {
+          "conceito": "Design Tokens Architecture",
+          "url": "https://m3.material.io/foundations/design-tokens/overview",
+          "fonte": "material-design",
+          "sourceId": "material-design",
+          "dominio": "04-design-systems",
+          "subdominio": "01-design-tokens",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Elevation and Surface Light",
+          "url": "https://m3.material.io/foundations/elevation/overview",
+          "fonte": "material-design",
+          "sourceId": "material-design",
+          "dominio": "04-design-systems",
+          "subdominio": "componentes",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Design Systems Architecture",
+          "url": "https://uxdesign.cc/the-anatomy-of-design-systems-c38d2ef1b833",
+          "fonte": "ux-collective",
+          "sourceId": "ux-collective",
+          "dominio": "04-design-systems",
+          "subdominio": "governanca",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Scaling Design Systems",
+          "url": "https://uxpodcast.com/320-design-systems/",
+          "fonte": "uxpodcast",
+          "sourceId": "uxpodcast",
+          "dominio": "04-design-systems",
+          "subdominio": "governanca",
+          "status": "pendente",
+          "isAudio": true
+        }
+      ]
+    },
+    {
+      "dominio": "05-product-design-strategy",
+      "candidatos": [
+        {
+          "conceito": "Ethical Design & Dark Patterns",
+          "url": "https://uxpodcast.com/310-ethical-design/",
+          "fonte": "uxpodcast",
+          "sourceId": "uxpodcast",
+          "dominio": "05-product-design-strategy",
+          "subdominio": "etica-e-impacto",
+          "status": "pendente",
+          "isAudio": true
+        }
+      ]
+    },
+    {
+      "dominio": "06-designops-engineering",
+      "candidatos": [
+        {
+          "conceito": "Accessible Modal Dialog",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+          "fonte": "W3C WAI-ARIA APG",
+          "sourceId": "design-systems-repo",
+          "dominio": "06-designops-engineering",
+          "subdominio": "acessibilidade-programatica",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Design System Maturity Model",
+          "url": "https://designsystemsrepo.com/design-system-maturity-model/",
+          "fonte": "design-systems-repo",
+          "sourceId": "design-systems-repo",
+          "dominio": "06-designops-engineering",
+          "subdominio": "maturidade-e-qualidade",
+          "status": "pendente"
+        }
+      ]
+    },
+    {
+      "dominio": "07-ia-e-design",
+      "candidatos": [
+        {
+          "conceito": "Large Language Models (LLMs)",
+          "url": "https://www.interaction-design.org/literature/topics/artificial-intelligence",
+          "fonte": "ixdf",
+          "sourceId": "ixdf",
+          "dominio": "07-ia-e-design",
+          "subdominio": "01-fundamentos",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Prompt Engineering",
+          "url": null,
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "07-ia-e-design",
+          "subdominio": "01-fundamentos",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Retrieval-Augmented Generation (RAG)",
+          "url": null,
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "01-fundamentos",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Embeddings & Semantic Search",
+          "url": null,
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "01-fundamentos",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "AI Agents",
+          "url": null,
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "07-ia-e-design",
+          "subdominio": "01-fundamentos",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Conversational UI",
+          "url": "https://www.nngroup.com/articles/chatbots/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "07-ia-e-design",
+          "subdominio": "02-interacao-com-ia",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Generative UI",
+          "url": null,
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "07-ia-e-design",
+          "subdominio": "02-interacao-com-ia",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Human-in-the-Loop",
+          "url": "https://pair.withgoogle.com/guidebook/",
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "02-interacao-com-ia",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Copilot Pattern",
+          "url": null,
+          "fonte": "Microsoft HAX Toolkit",
+          "sourceId": "microsoft-hax",
+          "dominio": "07-ia-e-design",
+          "subdominio": "02-interacao-com-ia",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Uncertainty & Confidence Communication",
+          "url": "https://pair.withgoogle.com/guidebook/",
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "02-interacao-com-ia",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Hallucination",
+          "url": "https://www.nngroup.com/articles/ai-hallucinations/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "07-ia-e-design",
+          "subdominio": "03-confianca-e-etica",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Algorithmic Bias",
+          "url": "https://pair.withgoogle.com/guidebook/",
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "03-confianca-e-etica",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Explainable AI (XAI)",
+          "url": "https://pair.withgoogle.com/guidebook/",
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "03-confianca-e-etica",
+          "status": "pendente"
+        },
+        {
+          "conceito": "AI Transparency & Disclosure",
+          "url": "https://developer.apple.com/design/human-interface-guidelines/machine-learning",
+          "fonte": "apple-hig",
+          "sourceId": "apple-hig",
+          "dominio": "07-ia-e-design",
+          "subdominio": "03-confianca-e-etica",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Design Tokens for AI (AI-readable Design Systems)",
+          "url": null,
+          "fonte": "material-design",
+          "sourceId": "material-design",
+          "dominio": "07-ia-e-design",
+          "subdominio": "04-design-systems-ai-native",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Machine-Readable Design Context",
+          "url": null,
+          "fonte": "W3C Design Tokens",
+          "sourceId": "w3c",
+          "dominio": "07-ia-e-design",
+          "subdominio": "04-design-systems-ai-native",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "AI-Assisted Prototyping",
+          "url": null,
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "07-ia-e-design",
+          "subdominio": "05-processo-e-ferramentas",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Evaluation of AI Features (Evals)",
+          "url": "https://pair.withgoogle.com/guidebook/",
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "05-processo-e-ferramentas",
+          "status": "pendente"
+        },
+        {
+          "conceito": "AI Governance in Design",
+          "url": null,
+          "fonte": "Google PAIR Guidebook",
+          "sourceId": "pair",
+          "dominio": "07-ia-e-design",
+          "subdominio": "05-processo-e-ferramentas",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Synthetic Users & AI Research Risks",
+          "url": null,
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "07-ia-e-design",
+          "subdominio": "05-processo-e-ferramentas",
+          "status": "fonte-pendente-verificacao"
+        }
+      ]
+    }
+  ]
+}

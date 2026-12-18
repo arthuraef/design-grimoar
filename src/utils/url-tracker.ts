@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { validateVerbete } from '../schema.js';
 import { DeadLetterQueue } from './dead-letter-queue.js';
+import { loadFila, selectNextCandidates, quarantineKey } from './fila.js';
 
 export interface ProcessedUrlEntry {
   url: string;
@@ -325,6 +326,30 @@ export class ProcessedUrlsTracker {
   }
 
   public getNextUnprocessedBatch(batchSize: number = 2): CandidateSource[] {
+    // Fase 2: fila editorial por domínio (taxonomia/fila.json) com trava
+    // anti-duplicação. Sem fila.json, cai para a fila canônica legada.
+    const fila = loadFila();
+    if (fila) {
+      const selection = selectNextCandidates(fila, batchSize, {
+        isQuarantined: (key) => this.dlq.isQuarantined(key),
+      });
+      if (selection.barradosPorDuplicacao.length > 0) {
+        console.log(`🛡️ [Trava anti-duplicação]: Conceitos já publicados barrados: ${selection.barradosPorDuplicacao.join(', ')}`);
+      }
+      if (selection.dominiosEsgotados.length > 0) {
+        console.log(`📚 [Fila]: Domínios esgotados: ${selection.dominiosEsgotados.join(', ')} (reposição assistida registrada no relatório de saúde).`);
+      }
+      if (selection.dominioAtual) {
+        console.log(`📚 [Fila]: Domínio atual da população: ${selection.dominioAtual}`);
+      }
+      return selection.candidates.map((c) => ({
+        url: c.url as string,
+        sourceId: c.sourceId,
+        isAudio: c.isAudio,
+        conceptName: c.conceito,
+        expectedDomain: c.dominio,
+      }));
+    }
     const batch: CandidateSource[] = [];
     for (const candidate of CANONICAL_CANDIDATE_QUEUE) {
       if (!this.isProcessed(candidate.url) && !this.dlq.isQuarantined(candidate.url)) {
@@ -335,6 +360,11 @@ export class ProcessedUrlsTracker {
       }
     }
     return batch;
+  }
+
+  /** Chave de quarentena por conceito (fontes compartilhadas não bloqueiam outros conceitos). */
+  public quarantineKeyFor(candidate: CandidateSource): string {
+    return quarantineKey({ url: candidate.url, conceito: candidate.conceptName });
   }
 
   public getProcessedCount(): number {

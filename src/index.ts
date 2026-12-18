@@ -389,7 +389,7 @@ export class GrimoarOrchestrator {
           } else {
             const errDetail = result.errors?.join('; ') || 'Erro não especificado';
             console.error(`❌ [Curator Batch]: Falha ao processar "${candidate.conceptName}":`, result.errors);
-            const dlq = tracker.dlq.recordFailure(candidate.url, candidate.sourceId, errDetail);
+            const dlq = tracker.dlq.recordFailure(tracker.quarantineKeyFor(candidate), candidate.sourceId, errDetail);
             outcomes.push({
               conceptName: candidate.conceptName,
               url: candidate.url,
@@ -403,7 +403,7 @@ export class GrimoarOrchestrator {
           }
         } catch (err: any) {
           console.error(`❌ [Curator Batch]: Erro fatal ao processar "${candidate.conceptName}":`, err.message);
-          const dlq = tracker.dlq.recordFailure(candidate.url, candidate.sourceId, err.message);
+          const dlq = tracker.dlq.recordFailure(tracker.quarantineKeyFor(candidate), candidate.sourceId, err.message);
           outcomes.push({
             conceptName: candidate.conceptName,
             url: candidate.url,
