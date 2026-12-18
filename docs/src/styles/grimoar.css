@@ -460,7 +460,11 @@ a.g-row:hover .g-row-num { color: var(--accent); }
 
 .g-doc-meta {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  /* Grade fixa de 4 colunas ocupando toda a largura da coluna do verbete:
+     status, domínio, versão e âncoras (mais larga, concentra as referências).
+     O auto-fit anterior criava trilhas vazias e encolhia o bloco. */
+  grid-template-columns: 1fr 1.2fr 0.55fr 1.7fr;
+  width: 100%;
   gap: 0;
   margin-top: clamp(36px, 5vw, 52px);
   border-top: 1px solid var(--line-soft);
@@ -537,8 +541,16 @@ a.g-row:hover .g-row-num { color: var(--accent); }
   overflow-x: auto;
   font-size: 14px;
   line-height: 1.6;
+  /* Organogramas/diagramas ASCII centralizados no bloco */
+  display: flex;
 }
-.notion-content pre code { background: none; border: 0; padding: 0; color: inherit; }
+.notion-content pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  margin-inline: auto;
+}
 .notion-content table { width: 100%; border-collapse: collapse; margin: 28px 0 36px; font-size: 15px; }
 .notion-content th {
   text-align: left;
@@ -741,6 +753,7 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
   html:not([data-lang='en']) .g-flag-us { display: none; }
   html[data-theme='dark'] .g-icon-moon { display: none; }
   html:not([data-theme='dark']) .g-icon-sun { display: none; }
+  .g-doc-meta { grid-template-columns: 1fr 1fr; }
   .g-section, .g-summary { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .g-section-label { padding-top: 0; }
   .g-section-label .g-kicker { position: static; }
