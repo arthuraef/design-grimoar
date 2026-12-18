@@ -10,7 +10,8 @@
     "https://lawsofux.com/fittss-law/",
     "https://lawsofux.com/fitts-law/",
     "https://lawsofux.com/hicks-law/",
-    "https://doi.org/10.1080/17470215208416600"
+    "https://doi.org/10.1080/17470215208416600",
+    "https://lawsofux.com/millers-law/"
   ],
   "history": [
     {
@@ -89,6 +90,13 @@
       "title": "Hick's Law",
       "sourceId": "existing-file",
       "processedAt": "2026-11-06T00:00:00Z"
+    },
+    {
+      "url": "https://lawsofux.com/millers-law/",
+      "slug": "millers-law",
+      "title": "Miller's Law",
+      "sourceId": "lawsofux",
+      "processedAt": "2026-12-18T13:07:58.384Z"
     }
   ]
 }
