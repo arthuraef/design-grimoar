@@ -16,7 +16,8 @@
     "https://lawsofux.com/peak-end-rule/",
     "https://www.nngroup.com/articles/peak-end-rule",
     "https://www.nngroup.com/articles/mental-models/",
-    "https://lawsofux.com/von-restorff-effect/"
+    "https://lawsofux.com/von-restorff-effect/",
+    "https://en.wikipedia.org/wiki/Von_Restorff_effect"
   ],
   "history": [
     {
@@ -137,6 +138,13 @@
       "title": "Von Restorff Effect",
       "sourceId": "lawsofux",
       "processedAt": "2026-12-18T18:27:12.719Z"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Von_Restorff_effect",
+      "slug": "von-restorff-effect",
+      "title": "Von Restorff Effect",
+      "sourceId": "existing-file",
+      "processedAt": "2026-11-06T00:00:00Z"
     }
   ]
 }
