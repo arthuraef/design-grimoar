@@ -458,7 +458,7 @@ window.GRIMOAR_I18N = {
     'Gramática de Aplicação Prática (Heurísticas e Anti-padrões)': 'Practical Application Grammar (Heuristics & Anti-patterns)',
     'Diretrizes de Aplicação (Heurísticas)': 'Application Guidelines (Heuristics)',
     'Métricas e Impacto em Produto': 'Metrics and Product Impact',
-    'Referências Cruzadas (WikiLinks) e Fontes': 'Cross References (WikiLinks) and Sources',
+    'Referências Cruzadas e Fontes': 'Cross References and Sources',
     'Heurísticas de Design': 'Design Heuristics',
     'Diretrizes de Aplicação (Heurísticas)': 'Application Guidelines (Heuristics)',
     'Anti-padrões': 'Anti-patterns',

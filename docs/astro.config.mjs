@@ -10,8 +10,8 @@ export default defineConfig({
   markdown: {
     remarkPlugins: [
       remarkGfm,
-      [remarkWikiLinks, { base: '/design-grimoar' }],
       remarkSemNumeracao,
+      [remarkWikiLinks, { base: '/design-grimoar' }],
     ],
     shikiConfig: {
       theme: 'github-dark-dimmed',
