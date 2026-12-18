@@ -803,3 +803,61 @@ window.GRIMOAR_I18N.verbetes['peak-end-rule'] = {
 if (window.GRIMOAR_I18N.verbetes['fittss-law'] && !window.GRIMOAR_I18N.verbetes['fitts-law']) {
   window.GRIMOAR_I18N.verbetes['fitts-law'] = window.GRIMOAR_I18N.verbetes['fittss-law'];
 }
+
+window.GRIMOAR_I18N.subdomains['cognitive-architecture'] = { 'pt-BR': 'Arquitetura cognitiva', 'en': 'Cognitive architecture' };
+window.GRIMOAR_I18N.verbetes['mental-model'] = {
+  summary: 'Cognitive structure of beliefs and inferences that the user holds about the inner workings and operational mechanics of an interactive system.',
+  sections: {
+    '1': `<p>The <strong>Mental Model</strong> is the abstract construct maintained by the user's mind regarding the functioning, structural logic, and behavioral response of a digital system or interactive artifact. This representation is not a technical copy of the software's code or real architecture, but an intuitive network constituted by hypotheses, beliefs, and assimilations of prior experiences.</p>
+<p>At the intersection of Human-Computer Interaction (HCI) and cognitive psychology, the Mental Model acts as the user's anticipation mechanism: it is from it that usage expectations are formulated, the unfolding of each input is predicted, and navigation sequences are planned. A critical usability friction arises when the conceptual model created by designers (rich in detail and based on the application's internal structure) diverges drastically from the user's Mental Model (heuristic, simplified, and highly influenced by external market patterns).</p>`,
+    '2': `<p>The theoretical basis of the Mental Model goes back to Philip Johnson-Laird's propositions in cognitive science and their transposition to interaction design by Donald Norman and Jakob Nielsen. The human brain builds functional simulations of the external world to reduce the mental processing cost required to make decisions.</p>
+<h3>The Cognitive Feedback Loop</h3>
+<p>The Mental Model guides the user's decision-making. When interacting with the system, the individual observes the interface's immediate <em>feedback</em>. If the system's response matches the prediction, the Mental Model is strengthened; if the response diverges, friction forces the individual to revise their internal premises or interrupt the task.</p>
+<h3>Mental-Model Inertia</h3>
+<p>Mental models are characterized by cognitive inertia (<em>Mental-Model Inertia</em>): widely absorbed and practiced conceptual structures tend to remain rigid, even in the face of more efficient or technologically superior solutions. When a user faces a failure arising from an unprecedented interface, their primary impulse is not to question their own premise, but to repeat the incorrect action under the expectation that the system will behave according to their internalized norm.</p>
+<h3>Learning Transfer and Dominant Conventions</h3>
+<p>The formation of a Mental Model in digital environments is explained by <em>Jakob's Law</em>: since most of an individual's usage time occurs in other products, the interaction patterns consolidated on leading platforms shape expectations for any new product. For example, the representation of a shopping cart on e-commerce platforms transfers concepts from physical experience directly to digital space.</p>`,
+    '3': `<h3>Recommended Heuristics</h3>
+<ol>
+<li><strong>Leveraging Inertia:</strong> Respect the interface's grammatical conventions already consolidated in the industry before proposing paradigm ruptures. Structural innovation is only justified when the usability gain explicitly compensates the cognitive cost of re-education.</li>
+<li><strong>Structural Skeuomorphism and Spatial Metaphors:</strong> In interfaces aimed at audiences without mature digital mental models (such as children's applications), use physical-world metaphors (doors, maps, keys) to intuitively anchor navigation flows.</li>
+<li><strong>Conceptual Mapping via Card Sorting:</strong> Apply card classification dynamics with real users to design Information Architecture aligned with users' natural categorical structures.</li>
+<li><strong>System Alignment by Adaptation:</strong> Faced with a chronic navigation discrepancy, prefer restructuring the software to match user expectations over trying to re-educate the user mass through instructional texts.</li>
+</ol>
+<h3>Anti-patterns</h3>
+<ol>
+<li><strong>Subversion of the Back Button:</strong> Altering the semantics of the regressive navigation function — such as turning the <em>Back</em> button into a command to move up the site hierarchy or abruptly close contextual sequences when interacting with <em>overlays</em> — generating loss of context.</li>
+<li><strong>Multiple Search Fields Conflict:</strong> Providing multiple search fields on the same page with distinct scopes and databases (e.g., one search for physical infrastructure and another for the academic repository). Users conceive search boxes as universal tools and rarely read explanatory labels before submitting a query.</li>
+<li><strong>Malicious Exploitation via Deceptive Patterns:</strong> Instrumentalizing Mental Model inertia to induce unintentional choices, such as the use of automatic <em>preselection</em> of freight insurance or subscriptions in the shopping cart.</li>
+</ol>`,
+    '4': `<p>The precise alignment between the Mental Model and the application's operational model directly impacts quantitative indicators of efficiency, accessibility, and conversion.</p>
+<table>
+<thead><tr><th>Metric / Indicator</th><th>Mental Model Nonconformity</th><th>Canonical Mental Model Alignment</th></tr></thead>
+<tbody>
+<tr><td><strong>Task Success Rate</strong></td><td>Abrupt drop arising from disorientation and repetitive operational errors.</td><td>High success rate due to the system's intuitive predictability.</td></tr>
+<tr><td><strong>Time-on-Task</strong></td><td>Significant increase caused by hesitation, reading instructions, and reflective hesitation.</td><td>Considerable reduction in execution time through automatic cognitive processing.</td></tr>
+<tr><td><strong>Error Rate</strong></td><td>Increase in the rate of incorrect inputs and clicks on inadequate components.</td><td>Drastic minimization of operational failures and false triggering.</td></tr>
+<tr><td><strong>Abandonment Rate</strong></td><td>Funnel abandonment arising from frustration or surprises in the flow.</td><td>Greater retention and continuous transition across conversion stages.</td></tr>
+</tbody>
+</table>
+<h3>Qualitative Diagnostic Metrics</h3>
+<ul>
+<li><strong>Think-Aloud Protocol:</strong> Allows direct observation of users' verbal reports during navigation, revealing disparities between what the individual expects to happen and the software's real behavior.</li>
+<li><strong>Cognitive Walkthrough:</strong> Systematic evaluation conducted by specialists to identify expectation breaks along a task flow.</li>
+</ul>`,
+    '5': `<h3>Cross References</h3>
+<ul>
+<li>[[JakobsLaw]] — Usability law establishing that mental models are shaped predominantly by time invested outside the current application.</li>
+<li>[[Skeuomorphism]] — Design strategy based on emulating physical objects and behaviors to facilitate the construction of new mental models.</li>
+<li>[[CardSorting]] — Qualitative research method used to discover users' mental categorization structures.</li>
+<li>[[DeceptivePatterns]] — Practices that exploit gaps and inertias in the Mental Model to manipulate interface choices.</li>
+<li>[[ThinkAloudProtocol]] — Essential research protocol for verbalizing and mapping mental models in real time.</li>
+</ul>
+<h3>Bibliographic Sources</h3>
+<ul>
+<li><strong>Johnson-Laird, Philip N.</strong> <em>Mental Models: Towards a Cognitive Science of Language, Inference, and Consciousness</em>. Cambridge: Harvard University Press, 1983.</li>
+<li><strong>Nielsen, Jakob.</strong> <em>Mental Models</em>. Nielsen Norman Group, 2010 (Updated 2024). Available at: https://www.nngroup.com/articles/mental-models/.</li>
+<li><strong>Norman, Donald A.</strong> <em>Some Observations on Mental Models</em>. In: Gentner, D. &amp; Stevens, A. L. (Eds.), <em>Mental Models</em>. Hillsdale: Lawrence Erlbaum Associates, 1983.</li>
+</ul>`,
+  },
+};
