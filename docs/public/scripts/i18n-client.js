@@ -291,15 +291,24 @@
     document.documentElement.lang = active === 'en' ? 'en' : 'pt-BR';
     document.documentElement.setAttribute('data-lang', active);
     updateLanguageButtons(active);
-    translateUI(active);
 
-    // Configuração do dropdown de idiomas
+    // Configuração do botão/dropdown de idiomas.
+    // Os handlers são registrados ANTES da tradução inicial e a tradução
+    // roda isolada: um erro ao traduzir nunca pode deixar o botão morto.
     const toggleBtn = document.getElementById('language-toggle');
     const dropdown = document.getElementById('language-dropdown');
 
     if (toggleBtn && dropdown) {
       toggleBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        // Mobile (só a bandeira, sem rótulo/chevron): um toque alterna
+        // direto entre pt-BR e en — são só dois idiomas, sem menu.
+        if (window.matchMedia && window.matchMedia('(max-width: 960px)').matches) {
+          dropdown.setAttribute('hidden', '');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          window.GrimoarLanguage.toggle();
+          return;
+        }
         const isOpen = !dropdown.hasAttribute('hidden');
         if (isOpen) {
           dropdown.setAttribute('hidden', '');
@@ -336,6 +345,13 @@
           toggleBtn.setAttribute('aria-expanded', 'false');
         });
       });
+    }
+
+    // Tradução inicial isolada: se algo falhar aqui, o botão já funciona.
+    try {
+      translateUI(active);
+    } catch (e) {
+      if (window.console) console.error('[Grimoar i18n] Falha na tradução inicial:', e);
     }
   });
 })();

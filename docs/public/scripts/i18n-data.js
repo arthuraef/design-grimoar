@@ -705,6 +705,96 @@ window.GRIMOAR_I18N = {
     'ergonomia-e-interacao': { 'pt-BR': 'Ergonomia e interação', 'en': 'Ergonomics and interaction' },
     'ergonomia-interacao': { 'pt-BR': 'Ergonomia e interação', 'en': 'Ergonomics and interaction' },
     'ergonomia-interativa': { 'pt-BR': 'Ergonomia interativa', 'en': 'Interactive ergonomics' },
+    'processamento-de-informacao': { 'pt-BR': 'Processamento de informação', 'en': 'Information processing' },
+    'vieses-cognitivos': { 'pt-BR': 'Vieses cognitivos', 'en': 'Cognitive biases' },
+  },
+};
+
+// Verbetes publicados pelo curador depois do dicionário inicial:
+// tradução curada completa (resumo + seções 1–5), fiel ao markdown.
+window.GRIMOAR_I18N.verbetes['millers-law'] = {
+  summary: 'Cognitive psychology principle establishing that the processing capacity limit of human working memory is approximately 7 (plus or minus 2) units of information.',
+  sections: {
+    '1': `<p><strong>Miller's Law</strong> is an empirical model of cognitive psychology postulated by George A. Miller in 1956. The principle holds that an average individual can retain, in <em>working memory</em>, only $7 \\pm 2$ discrete units of information (called <em>chunks</em>) simultaneously.</p>
+<p>In the context of interface design and information architecture, the concept describes the bottleneck of human <em>information processing</em> under immediate load. The principle is, however, frequently misinterpreted: the law does not stipulate a rigid rule limiting menus or visual elements to at most seven items, but rather grounds the need for structured grouping to maximize data assimilation.</p>`,
+    '2': `<p>The genesis of the concept rests on the application of <em>information theory</em> to the processes of absolute judgment and immediate memory span. Miller observed that the human mind behaves like a communication channel with a finite <em>channel capacity</em>. As the volume of transmitted <em>bits</em> of information increases, processing accuracy reaches a critical plateau, resulting in overload and degraded judgment.</p>
+<p>To circumvent the channel limit, the cognitive system performs <em>chunking</em>. A <em>chunk</em> consists of organizing isolated data into more complex conceptual units anchored in the user's prior knowledge. For example, the digit sequence <code>19842026</code> requires eight individual storage slots, but when processed as two temporal <em>chunks</em> (<code>1984</code> and <code>2026</code>), it consumes substantially less capacity in <em>working memory</em>.</p>
+<p>Contemporary research, such as Nelson Cowan's studies on immediate retention, refines Miller's thesis, suggesting that the strict capacity of <em>working memory</em> in scenarios free of active rehearsal is even smaller, around $4 \\pm 1$ <em>chunks</em>.</p>`,
+    '3': `<h3>Recommended Heuristics</h3>
+<ul>
+<li><strong>Chunking Structure</strong>: Organize continuous blocks of data (e.g., credit card numbers, phone numbers, barcodes) into visual subgroups with physical delimiters or spacing (<em>white space</em>).</li>
+<li><strong>Hierarchization of Long Forms</strong>: Break complex flows into logical stages (<em>steppers</em>) using <em>progressive disclosure</em> to keep cognitive load within tolerable limits.</li>
+<li><strong>Minimization of Recall Effort</strong>: Prefer recognition over duplicated memory effort, contextually displaying supporting information instead of requiring the user to retain parameters from previous screens.</li>
+</ul>
+<h3>Severely Problematic Anti-patterns</h3>
+<ul>
+<li><strong>The Myth of Seven Menu Items</strong>: Truncating navigation menus, sidebars, or <em>dropdown</em> options to exactly seven items under the mistaken premise of following Miller's Law. Visual scanning on screens does not require the user to hold all options in memory simultaneously.</li>
+<li><strong>Unfragmented Information Surface</strong>: Presenting long character sequences without visual spacing or categorical grouping, forcing the user to process data character by character.</li>
+</ul>`,
+    '4': `<p>The correct application of Miller's Law yields measurable optimizations in interface <em>usability</em> and product performance:</p>
+<ul>
+<li><strong>Task Completion Rate</strong>: Increases substantially as forms and panels reduce temporary retention stress.</li>
+<li><strong>Error Rate</strong>: Minimization of typing mistakes or data divergences in inputs that use masking and automated visual <em>chunking</em>.</li>
+<li><strong>Time-on-Task</strong>: Reduction in reading and scanning time when information is presented in high-semantic groupings.</li>
+<li><strong>Form Abandonment Rate</strong>: Drop in abandonment of <em>checkout</em> or registration flows when splitting multiple fields into smaller cognitive stages.</li>
+</ul>`,
+    '5': `<h3>Cross References</h3>
+<ul>
+<li>[[Chunking]]</li>
+<li>[[CognitiveLoad]]</li>
+<li>[[HicksLaw]]</li>
+</ul>
+<h3>Primary and Secondary Sources</h3>
+<ul>
+<li><strong>MILLER, George A.</strong> <em>The Magical Number Seven, Plus or Minus Two: Some Limits on Our Capacity for Processing Information</em>. The Psychological Review, vol. 63, pp. 81–97, 1956.</li>
+<li><strong>COWAN, Nelson.</strong> <em>The Magical Mystery Four: How is Working Memory Capacity Limited, and Why?</em>. Current Directions in Psychological Science, 2010.</li>
+<li><strong>YABLONSKI, Jon.</strong> <em>Laws of UX: Using Psychology to Design Better Products &amp; Services</em>. O'Reilly Media, 2020.</li>
+</ul>`,
+  },
+};
+
+window.GRIMOAR_I18N.verbetes['peak-end-rule'] = {
+  summary: 'Cognitive heuristic establishing that individuals retrospectively evaluate an experience primarily based on the emotional intensity recorded at its peak point and at the final stage of the journey, ignoring the total time spent.',
+  sections: {
+    '1': `<p>The <strong>Peak-End Rule</strong> is a <em>cognitive bias</em> according to which the evaluation of a past experience is not computed by the arithmetic mean or the integral sum of each moment lived. Instead, declarative memory synthesizes the global judgment of an event based on only two critical vectors: the emotional valence and intensity at the apex point (<em>peak</em>) — whether positive or negative — and the emotional state perceived at the moment of closure (<em>end</em>).</p>
+<p>In <em>User Experience</em>, the principle holds that the user's residual perception of a product or service is disproportionately shaped by the most intense moments of the <em>user journey</em> and by their closing experience, relegating neutral points or the total duration of the process to the background.</p>`,
+    '2': `<p>The empirical proof of the <em>Peak-End Rule</em> was formulated by Daniel Kahneman, Barbara Fredrickson, Charles Schreiber, and Donald Redelmeier in a seminal 1993 study ("<em>When More Pain Is Preferred to Less: Adding a Better End</em>"). In the classic cold-water hand immersion experiment (<em>cold-pressor task</em>), participants reported a retrospective preference for longer episodes of physical discomfort, provided the final phase of the procedure showed a gradual rise in temperature, attenuating the final pain.</p>
+<p>This phenomenon violates the <em>law of temporal monotonicity</em>, demonstrating that human memory is affected by two main neurological mechanisms:</p>
+<ol>
+<li><strong>Duration Neglect</strong>: The inability of episodic memory to accurately weight the temporal duration of an experience when building a global evaluation.</li>
+<li><strong>Remembering Self vs. Experiencing Self</strong>: Kahneman's distinction between the cognitive entity that lives the moment in real time (<em>experiencing self</em>) and the one that consolidates the experience in long-term memory (<em>remembering self</em>). The <em>remembering self</em> operates using heuristic shortcuts, prioritizing the emotional peak and the closure.</li>
+</ol>
+<p>Additionally, due to <em>negativity bias</em>, intense moments of friction or critical failures (<em>negative peaks</em>) leave more lasting mnemonic marks than positive events of the same magnitude, making the mitigation of pain points indispensable in experience architecture.</p>`,
+    '3': `<h3>Design Heuristics</h3>
+<ul>
+<li><strong>Amplification of Positive Peaks (<em>Delight Moments</em>)</strong>: Identify the moment when the user obtains the product's core value (<em>aha moment</em>) and reinforce that stage with visual feedback, <em>micro-interactions</em>, animations, or contextual copywriting (e.g., the successful sending of a campaign in Mailchimp accompanied by dynamic celebration illustrations).</li>
+<li><strong>Closure Optimization (<em>Offboarding &amp; Completion</em>)</strong>: Ensure that confirmation screens, success messages, or session endings convey clarity, relief, and a sense of accomplishment.</li>
+<li><strong>Dampening of Negative Peaks</strong>: Restructure inevitable moments of pain (waits, payment processing, system errors) using visual transparency and deterministic progress (e.g., the real-time map visualization in Uber during the waiting period for a vehicle, reducing perceptual anxiety).</li>
+</ul>
+<h3>Anti-patterns</h3>
+<ul>
+<li><strong>Abrupt or Neutral Closure</strong>: Ending complex flows (such as financial transactions or long form submissions) without satisfactory confirmation or with generic static screens.</li>
+<li><strong>Neglect of the <em>Negative Peak</em></strong>: Allowing validation failures, dead-end error screens, or indeterminate loading times to occur without proper <em>feedback</em> treatment, generating the determining negative emotional peak.</li>
+<li><strong>Homogeneous Resource Allocation</strong>: Treating all points of the <em>user journey</em> with the same level of design effort, ignoring the relevance of climax and conclusion moments.</li>
+</ul>`,
+    '4': `<p>The deliberate application of the <em>Peak-End Rule</em> directly changes how users judge the product in qualitative evaluations and retention:</p>
+<ul>
+<li><strong>Net Promoter Score (NPS) and CSAT (Customer Satisfaction)</strong>: Retrospective recommendation and satisfaction ratings respond directly to the emotional state imprinted by the peak and the end of the most recent journey.</li>
+<li><strong>Churn Rate / Retention</strong>: The probability of returning to an application is guided by the memory reconstructed by the <em>remembering self</em>, not by computational usage time.</li>
+<li><strong>Post-Request Cancellation Rate</strong>: In transportation or delivery services, anxiety mitigation strategies at the waiting peak reduce post-request cancellation rates.</li>
+</ul>`,
+    '5': `<ul>
+<li>[[Cognitive Bias]]</li>
+<li>[[Serial Position Effect]]</li>
+<li>[[Chunking]]</li>
+</ul>
+<h3>Sources</h3>
+<ul>
+<li>Kahneman, D., Fredrickson, B. L., Schreiber, C. A., &amp; Redelmeier, D. A. (1993). <em>When More Pain Is Preferred to Less: Adding a Better End</em>. Psychological Science, 4(6), 401–405.</li>
+<li>Do, A. M., Rupert, A. V., &amp; Wolford, G. (2008). <em>Evaluations of pleasurable experiences: The peak-end rule</em>. Psychonomic Bulletin &amp; Review, 15(1), 96–98.</li>
+<li>Yablonski, Jon. <em>Laws of UX: Using Psychology to Design Better Products &amp; Services</em>. O'Reilly Media, 2020.</li>
+<li>Nielsen Norman Group. <em>The Peak–End Rule: How Impressions Become Memories</em>. Available at: https://www.nngroup.com/articles/peak-end-rule/.</li>
+</ul>`,
   },
 };
 
