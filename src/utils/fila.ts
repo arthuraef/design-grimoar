@@ -60,6 +60,7 @@ export function publishedCountByDomain(taxonomyDir: string = 'taxonomia'): Map<s
   const seen = new Set<string>();
   const counts = new Map<string, number>();
   for (const concept of listPublishedConcepts(taxonomyDir)) {
+    if (!/^\d{2}-/.test(concept.domain)) continue; // ignora arquivos soltos na raiz
     const key = conceptKey(concept.title);
     if (seen.has(key)) continue;
     seen.add(key);
