@@ -36,6 +36,34 @@ const currentSlug = frontmatter.slug || doc.id.replace(/\.md$/, '');
 const titleSlug = slugify(title);
 const aliasSlugs = (frontmatter.aliases || []).map((a: string) => slugify(a));
 
+// Navegação anterior/próximo sobre o índice único de títulos
+const seenTitles = new Set<string>();
+const indexDocs = (allDocs as any[])
+  .filter((d) => {
+    const key = (d.data.title || d.id).toLowerCase();
+    if (seenTitles.has(key)) return false;
+    seenTitles.add(key);
+    return true;
+  })
+  .sort((a, b) => (a.data.title || '').localeCompare(b.data.title || ''));
+const currentIdx = indexDocs.findIndex(
+  (d) => (d.data.title || '').toLowerCase() === title.toLowerCase()
+);
+const prevDoc = currentIdx > 0 ? indexDocs[currentIdx - 1] : null;
+const nextDoc = currentIdx >= 0 && currentIdx < indexDocs.length - 1 ? indexDocs[currentIdx + 1] : null;
+const slugOf = (d: any) => d.data.slug || d.id.replace(/\.md$/, '');
+
+// Anti-redundância no rodapé: a navegação anterior/próximo é estrutural e
+// fica; nenhum verbete já oferecido nela se repete nas listas de saída
+// (backlinks/ver também). Dedupe por título e slug normalizados, o que
+// também cobre duplicatas como as de Fitts's Law.
+const navKeys = new Set<string>();
+for (const d of [prevDoc, nextDoc]) {
+  if (!d) continue;
+  navKeys.add(slugify(d.data.title || ''));
+  navKeys.add(slugify(slugOf(d)));
+}
+
 // Backlinks: verbetes publicados que contêm [[WikiLinks]] apontando para este
 const backlinks = (allDocs as any[])
   .filter((d) => d.id !== doc.id)
@@ -60,7 +88,13 @@ const backlinks = (allDocs as any[])
     slug: d.data.slug || d.id.replace(/\.md$/, ''),
     domain: d.data.domain || '',
   }))
-  .filter((bl, i, arr) => arr.findIndex((x) => x.title === bl.title) === i && bl.title !== title);
+  .filter(
+    (bl, i, arr) =>
+      arr.findIndex((x) => slugify(x.title) === slugify(bl.title)) === i &&
+      slugify(bl.title) !== titleSlug &&
+      !navKeys.has(slugify(bl.title)) &&
+      !navKeys.has(slugify(bl.slug))
+  );
 
 const domain = frontmatter.domain || '';
 const subdomain = frontmatter.subdomain || '';
@@ -80,23 +114,6 @@ const domainNames: Record<string, { code: string; name: string }> = {
   '06-designops-engineering': { code: '06', name: 'DesignOps & Engineering' },
 };
 const domainInfo = domainNames[domain] || { code: '—', name: domain || 'Cânone' };
-
-// Navegação anterior/próximo sobre o índice único de títulos
-const seenTitles = new Set<string>();
-const indexDocs = (allDocs as any[])
-  .filter((d) => {
-    const key = (d.data.title || d.id).toLowerCase();
-    if (seenTitles.has(key)) return false;
-    seenTitles.add(key);
-    return true;
-  })
-  .sort((a, b) => (a.data.title || '').localeCompare(b.data.title || ''));
-const currentIdx = indexDocs.findIndex(
-  (d) => (d.data.title || '').toLowerCase() === title.toLowerCase()
-);
-const prevDoc = currentIdx > 0 ? indexDocs[currentIdx - 1] : null;
-const nextDoc = currentIdx >= 0 && currentIdx < indexDocs.length - 1 ? indexDocs[currentIdx + 1] : null;
-const slugOf = (d: any) => d.data.slug || d.id.replace(/\.md$/, '');
 
 const base = import.meta.env.BASE_URL || '/';
 const cleanBase = base ? base.replace(/\/$/, '') : '';
@@ -155,7 +172,7 @@ const breadcrumbs = [
         </div>
       )}
       {tags.length > 0 && (
-        <div class="g-doc-meta-item">
+        <div class="g-doc-meta-item g-doc-meta-tags">
           <div class="g-doc-meta-key" data-i18n="doc.prop_tags">Tags</div>
           <div class="g-doc-meta-value">
             <div class="notion-tags">

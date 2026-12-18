@@ -479,7 +479,10 @@ a.g-row:hover .g-row-num { color: var(--accent); }
   margin: 0 4px 4px 0;
   color: var(--ink-soft);
 }
-.notion-tags { display: flex; flex-wrap: wrap; }
+/* Tags em linha: largura total da grade de metadados, fluxo horizontal */
+.g-doc-meta-tags { grid-column: 1 / -1; }
+.notion-tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.notion-tags .notion-tag { margin: 0; white-space: nowrap; }
 
 /* Corpo markdown */
 .notion-content { margin-top: clamp(40px, 6vw, 64px); font-size: 17.5px; line-height: 1.68; color: var(--ink-soft); }
