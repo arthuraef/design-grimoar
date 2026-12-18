@@ -41,7 +41,39 @@ const verbetesOf = (domainId: string) =>
   });
 
 const slugOf = (v: any) => v.data?.slug || v.slug || v.id.replace(/\.md$/, '');
-const featured = allVerbetes.find((v) => slugOf(v) === 'hicks-law') || allVerbetes[0];
+// Verbete em destaque rotativo: ordem determinística por domínio (01→07) e título,
+// deduplicada por título normalizado. A escolha do dia acontece no cliente
+// (script inline após o bloco), pois o site é estático e pode ficar dias sem deploy.
+const domainOf = (v: any) =>
+  v.data?.domain || domains.find((d) => v.id && v.id.startsWith(d.id))?.id || '';
+const rotationSeen = new Set<string>();
+const rotation = [...allVerbetes]
+  .sort((a, b) => {
+    const da = domainOf(a);
+    const db = domainOf(b);
+    if (da !== db) return da.localeCompare(db);
+    return (a.data?.title || '').localeCompare(b.data?.title || '');
+  })
+  .filter((v) => {
+    const key = (v.data?.title || slugOf(v)).toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if (rotationSeen.has(key)) return false;
+    rotationSeen.add(key);
+    return true;
+  })
+  .map((v) => {
+    const domainId = domainOf(v);
+    const code = domains.find((d) => d.id === domainId)?.code || '—';
+    return {
+      slug: slugOf(v),
+      title: v.data?.title || slugOf(v),
+      summary: v.data?.summary || '',
+      domainCode: code,
+      domainTitle: domains.find((d) => d.id === domainId)?.title || domainId,
+    };
+  });
+const featured = rotation[0]
+  ? allVerbetes.find((v) => slugOf(v) === rotation[0].slug)
+  : undefined;
 const indexVerbetes = [...allVerbetes].sort((a, b) =>
   (a.data?.title || '').localeCompare(b.data?.title || '')
 );
@@ -138,14 +170,41 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
     </div>
   </section>
 
-  <!-- Verbete em destaque -->
-  {featured && (
-    <a class="g-feature" href={`${cleanBase}/${slugOf(featured)}`}>
-      <p class="g-kicker"><span data-i18n="home.featured_kicker">Verbete em destaque</span> · <span data-i18n="doc.kicker_domain">Domínio</span> {domainCode(featured.data?.domain || '')} — <span data-i18n={`domain.${domainCode(featured.data?.domain || '')}.title`}>{domainTitle(featured.data?.domain || '')}</span></p>
-      <p class="g-feature-title">{featured.data?.title}</p>
-      {featured.data?.summary && <p class="g-feature-summary" data-summary-slug={slugOf(featured)}>{featured.data.summary}</p>}
-      <span class="g-feature-cta" data-i18n="home.featured_cta">Ler o verbete →</span>
-    </a>
+  <!-- Verbete em destaque (rotativo diário; HTML inicial = primeiro da ordem, fallback sem JS) -->
+  {featured && rotation.length > 0 && (
+    <>
+      <a class="g-feature" id="g-feature" href={`${cleanBase}/${rotation[0].slug}`}>
+        <p class="g-kicker"><span data-i18n="home.featured_kicker">Verbete em destaque</span> · <span data-i18n="doc.kicker_domain">Domínio</span> <span id="g-feature-domain-code">{rotation[0].domainCode}</span> — <span id="g-feature-domain-title" data-i18n={`domain.${rotation[0].domainCode}.title`}>{rotation[0].domainTitle}</span></p>
+        <p class="g-feature-title" id="g-feature-title">{rotation[0].title}</p>
+        <p class="g-feature-summary" id="g-feature-summary" data-summary-slug={rotation[0].slug}>{rotation[0].summary}</p>
+        <span class="g-feature-cta" data-i18n="home.featured_cta">Ler o verbete →</span>
+      </a>
+      <script is:inline define:vars={{ rotation, cleanBase }}>
+        // Rotação diária pelo calendário local do visitante. Roda durante o parsing,
+        // antes do DOMContentLoaded (quando o i18n captura os textos originais),
+        // então resumo/domínio trocados já entram corretos no mecanismo de tradução.
+        (function () {
+          if (!rotation.length) return;
+          var now = new Date();
+          var localDay = Math.floor(
+            Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
+          );
+          var item = rotation[localDay % rotation.length];
+          var link = document.getElementById('g-feature');
+          if (!link || !item) return;
+          link.href = cleanBase + '/' + item.slug;
+          document.getElementById('g-feature-title').textContent = item.title;
+          var summary = document.getElementById('g-feature-summary');
+          summary.textContent = item.summary;
+          summary.setAttribute('data-summary-slug', item.slug);
+          summary.style.display = item.summary ? '' : 'none';
+          document.getElementById('g-feature-domain-code').textContent = item.domainCode;
+          var domainTitle = document.getElementById('g-feature-domain-title');
+          domainTitle.textContent = item.domainTitle;
+          domainTitle.setAttribute('data-i18n', 'domain.' + item.domainCode + '.title');
+        })();
+      </script>
+    </>
   )}
 
   <!-- Índice de verbetes -->
