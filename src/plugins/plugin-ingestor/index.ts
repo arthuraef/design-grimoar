@@ -1,5 +1,6 @@
 import { Context } from '@deepseek-ai/cordis';
 import { FirecrawlScraperClient, ScrapedDocument } from './firecrawl-mcp.js';
+import { LocalScraperClient } from './local-scraper.js';
 import { VibeVoiceTranscriber, TranscribedPodcastEpisode } from './vibevoice-asr.js';
 import { SemanticRouter, SemanticRoutingPayload, COSINE_SIMILARITY_THRESHOLD } from './semantic-router.js';
 import { OFFICIAL_WEB_SOURCES, OFFICIAL_AUDIO_SOURCE, WebSourceDefinition } from './sources.js';
@@ -29,6 +30,7 @@ export interface IngestorConfig {
  */
 export class IngestorPlugin {
   public firecrawl: FirecrawlScraperClient;
+  public localScraper: LocalScraperClient;
   public transcriber: VibeVoiceTranscriber;
   public router: SemanticRouter;
   public threshold: number;
@@ -43,6 +45,7 @@ export class IngestorPlugin {
       maxJitterMinutes: config.maxJitterMinutes,
       allowTestFallback: config.allowTestFallback,
     });
+    this.localScraper = new LocalScraperClient();
     this.transcriber = new VibeVoiceTranscriber();
     this.router = new SemanticRouter({ databaseUrl: config.databaseUrl });
 
@@ -71,8 +74,22 @@ export class IngestorPlugin {
     const targetUrl = predefinedSource ? predefinedSource.url : urlOrSourceId;
     console.log(`\n📥 [Plugin Ingestor]: Iniciando ingestão web de: ${targetUrl}`);
 
-    // 1. Scraping Determinístico + Sanitização contra Prompt Injection
-    const document = await this.firecrawl.scrape(targetUrl, predefinedSource);
+    // 1. Ingestão local primeiro (fetch + Readability, sem serviço externo);
+    // Firecrawl v2 só como reserva se o conteúdo local for insuficiente.
+    // INGESTION_MODE=firecrawl-first restaura o comportamento antigo.
+    let document: ScrapedDocument;
+    if (process.env.INGESTION_MODE === 'firecrawl-first') {
+      document = await this.firecrawl.scrape(targetUrl, predefinedSource);
+    } else {
+      try {
+        document = await this.localScraper.scrape(targetUrl, predefinedSource);
+        console.log(`✅ [Plugin Ingestor]: Ingestão local concluída (${document.sanitizedContent.length} caracteres).`);
+      } catch (localErr: any) {
+        console.warn(`⚠️ [Plugin Ingestor]: Ingestão local insuficiente (${localErr.message}). Tentando reserva Firecrawl v2...`);
+        document = await this.firecrawl.scrape(targetUrl, predefinedSource);
+        document.metadata = { ...document.metadata, ingestion: 'firecrawl-fallback', localError: localErr.message };
+      }
+    }
 
     // Filtro Semântico de Granularidade: Injetar alerta anti-compêndio se detectada página agregadora
     const isIndexCandidate = 
@@ -181,5 +198,6 @@ export default function apply(ctx: Context, config: IngestorConfig = {}) {
 export * from './sanitizer.js';
 export * from './sources.js';
 export * from './firecrawl-mcp.js';
+export * from './local-scraper.js';
 export * from './vibevoice-asr.js';
 export * from './semantic-router.js';
