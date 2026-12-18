@@ -21,3 +21,4 @@ Todo verbete gerado deve conter Frontmatter validado por `schema.ts` e exatament
 3. `# 3. Gramática de Aplicação Prática (Heurísticas e Anti-padrões)`
 4. `# 4. Métricas e Impacto em Produto`
 5. `# 5. Referências Cruzadas ([[WikiLinks]]) e Fontes`
+- **`07-ia-e-design/`**: Inteligência Artificial & Design — fundamentos de ML/LLMs para designers, interação com IA, confiança e ética, design systems AI-native (legíveis por máquina) e processo/ferramentas. Subdomínios: `01-fundamentos`, `02-interacao-com-ia`, `03-confianca-e-etica`, `04-design-systems-ai-native`, `05-processo-e-ferramentas`.

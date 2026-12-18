@@ -14,7 +14,7 @@ EXEMPLO DE ESTRUTURA DO YAML FRONTMATTER OBRIGATÓRIO:
 title: "Nome do Conceito em Inglês"
 slug: "nome-do-conceito"
 id: "nome-do-conceito-02-01"
-domain: "02-ux-interaction-design" # Deve ser EXATAMENTE um dos 6: 01-psicologia-cognitiva, 02-ux-interaction-design, 03-ui-visual-design, 04-design-systems, 05-product-design-strategy, 06-designops-engineering
+domain: "02-ux-interaction-design" # Deve ser EXATAMENTE um dos 7: 01-psicologia-cognitiva, 02-ux-interaction-design, 03-ui-visual-design, 04-design-systems, 05-product-design-strategy, 06-designops-engineering, 07-ia-e-design
 subdomain: "nome-do-subdominio"
 status: "canonical" # draft, in_review, audited, canonical
 version: "1.0.0"

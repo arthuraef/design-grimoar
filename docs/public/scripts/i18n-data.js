@@ -116,6 +116,18 @@ window.GRIMOAR_I18N = {
       'pt-BR': 'Handoff determinístico, automação de esteiras CI/CD e auditoria de qualidade.',
       'en': 'Deterministic handoff, CI/CD pipeline automation, and quality auditing.',
     },
+    'domain.07.label': {
+      'pt-BR': '07. IA & Design',
+      'en': '07. AI & Design',
+    },
+    'domain.07.title': {
+      'pt-BR': 'Inteligência Artificial & Design',
+      'en': 'Artificial Intelligence & Design',
+    },
+    'domain.07.desc': {
+      'pt-BR': 'Interação com IA, confiança, ética e design systems legíveis por máquina.',
+      'en': 'AI interaction, trust, ethics, and machine-readable design systems.',
+    },
 
     // Home Page Hero & Sections
     'home.hero_placeholder': {
@@ -175,7 +187,7 @@ window.GRIMOAR_I18N = {
       'en': 'Canonical Taxonomy & Official Domains',
     },
     'home.tax_desc': {
-      'pt-BR': 'O Grimoar organiza o conhecimento em 6 domínios estruturais. Cada verbete é sintetizado de fontes canônicas e auditado rigorosamente pela academia antes da publicação.',
+      'pt-BR': 'O Grimoar organiza o conhecimento em 7 domínios estruturais. Cada verbete é sintetizado de fontes canônicas e auditado rigorosamente pela academia antes da publicação.',
       'en': 'The Grimoar organizes knowledge across 6 structural domains. Each verbete is synthesized from canonical sources and rigorously audited by academia before publication.',
     },
     'home.featured_title': {
@@ -260,8 +272,8 @@ window.GRIMOAR_I18N = {
       'en': 'Canonical treatise · MMXXVI',
     },
     'home.chapters_label': {
-      'pt-BR': 'Capítulos<br />01 — 06',
-      'en': 'Chapters<br />01 — 06',
+      'pt-BR': 'Capítulos<br />01 — 07',
+      'en': 'Chapters<br />01 — 07',
     },
     'home.index_label': {
       'pt-BR': 'Índice<br />A — Z',

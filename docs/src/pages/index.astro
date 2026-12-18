@@ -29,6 +29,7 @@ const domains = [
   { id: '04-design-systems', code: '04', title: 'Design Systems', titleKey: 'domain.04.title', desc: 'Design tokens, componentes atômicos, acessibilidade e governança de escala.', descKey: 'domain.04.desc' },
   { id: '05-product-design-strategy', code: '05', title: 'Product Design Strategy', titleKey: 'domain.05.title', desc: 'Problem framing, discovery contínuo, hipóteses de valor e métricas de impacto.', descKey: 'domain.05.desc' },
   { id: '06-designops-engineering', code: '06', title: 'DesignOps & Engineering', titleKey: 'domain.06.title', desc: 'Handoff determinístico, automação de esteiras CI/CD e auditoria de qualidade.', descKey: 'domain.06.desc' },
+  { id: '07-ia-e-design', code: '07', title: 'Inteligência Artificial & Design', titleKey: 'domain.07.title', desc: 'Interação com IA, confiança, ética e design systems legíveis por máquina.', descKey: 'domain.07.desc' },
 ];
 
 const base = import.meta.env.BASE_URL || '/';
@@ -124,12 +125,12 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
   <!-- Domínios como capítulos editoriais -->
   <section class="g-section">
     <div class="g-section-label">
-      <p class="g-kicker" data-i18n="home.chapters_label">Capítulos<br />01 — 06</p>
+      <p class="g-kicker" data-i18n="home.chapters_label">Capítulos<br />01 — 07</p>
     </div>
     <div>
       <h2 class="g-section-title" data-i18n="home.tax_title">Taxonomia Canônica &amp; Domínios Oficiais</h2>
       <p class="g-section-desc" data-i18n="home.tax_desc">
-        O Grimoar organiza o conhecimento em 6 domínios estruturais. Cada verbete é sintetizado de fontes canônicas
+        O Grimoar organiza o conhecimento em 7 domínios estruturais. Cada verbete é sintetizado de fontes canônicas
         e auditado rigorosamente pela academia antes da publicação.
       </p>
 

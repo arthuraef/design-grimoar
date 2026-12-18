@@ -11,6 +11,7 @@ export const OfficialDomains = [
   '04-design-systems',
   '05-product-design-strategy',
   '06-designops-engineering',
+  '07-ia-e-design',
 ] as const;
 
 export type OfficialDomain = (typeof OfficialDomains)[number];
@@ -125,7 +126,7 @@ export const VerbeteSourceSchema = z.object({
 });
 
 /**
- * Normalizador resiliente dos 6 domínios canônicos
+ * Normalizador resiliente dos 7 domínios canônicos
  */
 export const VerbeteDomainSchema = z.preprocess((val) => {
   if (typeof val === 'string') {
