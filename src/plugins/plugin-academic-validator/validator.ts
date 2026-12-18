@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolvePromptFile, sanitizeBaseUrl } from '../plugin-synthesizer/synthesizer.js';
-import { withExponentialBackoff } from '../../utils/retry.js';
+import { buildProviderChain, callLlmChain } from '../../utils/llm-chain.js';
 
 export interface AuditedClaim {
   claim: string;
@@ -80,59 +80,17 @@ export class AcademicValidatorService {
 
     const userMessage = `Por favor, audite rigorosamente o rascunho de verbete abaixo segundo seus critérios acadêmicos e retorne o JSON estrito:\n\n${draftMarkdown}`;
 
-    // 1. Cliente HTTP Real para LLM Verifier (OpenAI / DeepSeek / Endpoint independente)
-    if (this.apiKey) {
-      const endpoint = this.baseUrl.endsWith('/')
-        ? `${this.baseUrl}chat/completions`
-        : `${this.baseUrl}/chat/completions`;
-
-      console.log(`[Auditor Acadêmico]: Enviando requisição real para ${endpoint} (${this.model})...`);
-
+    // 1. Cadeia de provedores LLM (Fase 5), independente da do lexicógrafo:
+    // principal atual primeiro, reservas só com chave já presente.
+    const chain = buildProviderChain('ACADEMIC_AUDITOR', { apiKey: this.apiKey, baseUrl: this.baseUrl, model: this.model });
+    if (chain.length > 0) {
+      console.log(`[Auditor Acadêmico]: Cadeia de provedores: ${chain.map((p) => `${p.name}/${p.model}`).join(' -> ')}`);
       try {
-        const executeCall = async (modelName: string) => {
-          return await withExponentialBackoff(
-            async () => {
-              const response = await fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${this.apiKey}`,
-                },
-                body: JSON.stringify({
-                  model: modelName,
-                  response_format: { type: 'json_object' },
-                  messages: [
-                    { role: 'system', content: this.systemPrompt },
-                    { role: 'user', content: userMessage },
-                  ],
-                  temperature: this.temperature,
-                }),
-              });
-
-              if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`[Auditor Acadêmico API Error HTTP ${response.status}]: ${errorText}`);
-              }
-
-              const data: any = await response.json();
-              const rawJson = data.choices?.[0]?.message?.content || '{}';
-              return this.parseAuditResponse(rawJson, draftMarkdown);
-            },
-            { maxRetries: 3, initialDelayMs: 2000 },
-            `Auditor Acadêmico (${modelName})`
-          );
-        };
-
-        try {
-          return await executeCall(this.model);
-        } catch (primaryErr: any) {
-          const fallbackModel = 'gemini-3.5-flash-lite';
-          if (this.model !== fallbackModel) {
-            console.warn(`⚠️ [Auditor Acadêmico]: Modelo primário (${this.model}) indisponível ou com cota excedida (${primaryErr.message}). Tentando fallback automático para ${fallbackModel}...`);
-            return await executeCall(fallbackModel);
-          }
-          throw primaryErr;
-        }
+        const rawJson = await callLlmChain('Auditor Acadêmico', chain, [
+          { role: 'system', content: this.systemPrompt },
+          { role: 'user', content: userMessage },
+        ], this.temperature, fetch, { response_format: { type: 'json_object' } });
+        return this.parseAuditResponse(rawJson, draftMarkdown);
       } catch (err: any) {
         if (!this.allowFallback) {
           throw err;

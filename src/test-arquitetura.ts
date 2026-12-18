@@ -1,0 +1,80 @@
+/**
+ * Testes offline da reestruturação (fases 1, 2, 4 e 5):
+ * ingestão local com fixture real, fila por domínio, trava
+ * anti-duplicação, cadeia LLM e vetores locais.
+ */
+import fs from 'node:fs';
+import assert from 'node:assert';
+import { extractArticleFromHtml, assessContentQuality, isPathAllowedByRobots } from './plugins/plugin-ingestor/local-scraper.js';
+import { loadFila, selectNextCandidates } from './utils/fila.js';
+import { ConceptLock, conceptKey } from './utils/concept-lock.js';
+import { buildProviderChain, callLlmChain } from './utils/llm-chain.js';
+import { LocalVectorStore, cosineSimilarity } from './utils/local-embeddings.js';
+import { generateHealthReport } from './utils/observability.js';
+
+async function main() {
+  // Fase 1 — fixture real (lawsofux.com/peak-end-rule)
+  const html = fs.readFileSync('src/fixtures/lawsofux-peak-end-rule.html', 'utf-8');
+  const article = extractArticleFromHtml(html, 'https://lawsofux.com/peak-end-rule/');
+  assert.ok(article.title.includes('Peak-End'), 'título extraído');
+  assert.ok(article.markdown.includes('People judge an experience'), 'corpo extraído');
+  assert.strictEqual(assessContentQuality(article.markdown).ok, true, 'qualidade aprovada');
+  assert.strictEqual(assessContentQuality('curto').ok, false, 'curto demais rejeitado');
+  assert.strictEqual(isPathAllowedByRobots('User-agent: *\nDisallow: /admin', '/peak-end-rule/'), true);
+  assert.strictEqual(isPathAllowedByRobots('User-agent: *\nDisallow: /admin', '/admin/x'), false);
+  console.log('✅ Fase 1: ingestão local + robots + qualidade');
+
+  // Fase 2 — fila por domínio + trava
+  const fila = loadFila();
+  assert.ok(fila, 'fila.json existe');
+  assert.strictEqual(fila!.dominios.length, 7, '7 domínios na fila');
+  const lock = new ConceptLock();
+  assert.strictEqual(lock.isPublished("Fitts's Law"), true, 'Fitts barrado');
+  assert.strictEqual(lock.isPublished('Peak-End Rule'), true, 'Peak-End barrado');
+  assert.strictEqual(conceptKey('fittss-law'), conceptKey("Fitts's Law"), 'slug duplicado normalizado');
+  const next = selectNextCandidates(fila!, 1, {});
+  assert.strictEqual(next.dominioAtual, '01-psicologia-cognitiva', 'ordem estrita começa no domínio 01');
+  assert.strictEqual(next.candidates[0].conceito, 'Von Restorff Effect', 'próximo candidato');
+  const domain07 = fila!.dominios.find((d) => d.dominio === '07-ia-e-design');
+  assert.strictEqual(domain07?.candidatos.length, 20, 'domínio 07 com 20 candidatos');
+  console.log('✅ Fase 2/3: fila por domínio, trava e Domínio 07');
+
+  // Fase 4 — vetores locais versionados
+  const store = new LocalVectorStore();
+  assert.ok(store.entries().length >= 8, 'vetores locais indexados');
+  const sample = store.entries()[0];
+  assert.strictEqual(sample.vector.length, 384, '384 dimensões');
+  assert.ok(Math.abs(cosineSimilarity(sample.vector, sample.vector) - 1) < 0.001, 'cosseno consigo mesmo ≈ 1');
+  console.log('✅ Fase 4: embeddings locais persistidos');
+
+  // Fase 5 — cadeia LLM só ativa reserva com chave presente + troca automática
+  const chainNoKey = buildProviderChain('LEXICOGRAPHER', { apiKey: 'k1', baseUrl: 'https://exemplo.test/v1', model: 'm1' }, {} as any);
+  assert.strictEqual(chainNoKey.length, 1, 'sem chave nova, só o principal');
+  const chainGroq = buildProviderChain('LEXICOGRAPHER', { apiKey: 'k1', baseUrl: 'https://exemplo.test/v1', model: 'm1' }, { GROQ_API_KEY: 'gk' } as any);
+  assert.strictEqual(chainGroq.length, 2, 'Groq entra só com chave presente');
+  let calls = 0;
+  const fakeFetch = (async (url: string) => {
+    calls++;
+    if (String(url).includes('exemplo.test')) {
+      return { ok: false, status: 429, text: async () => 'quota exceeded' } as any;
+    }
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'resposta da reserva' } }] }) } as any;
+  }) as any;
+  const answer = await callLlmChain('Lexicógrafo', chainGroq, [{ role: 'user', content: 'oi' }], 0.2, fakeFetch);
+  assert.strictEqual(answer, 'resposta da reserva', 'troca automática para a reserva');
+  assert.ok(calls >= 2, 'principal tentado antes da reserva');
+  console.log('✅ Fase 5: cadeia LLM com troca automática');
+
+  // Observabilidade
+  const report = generateHealthReport([]);
+  assert.ok(report.includes('Relatório de Saúde'), 'relatório gerado');
+  assert.ok(report.includes('07-ia-e-design'), 'relatório cobre o domínio 07');
+  console.log('✅ Fase 5: relatório de saúde');
+
+  console.log('\nTodos os testes da reestruturação passaram.');
+}
+
+main().catch((err) => {
+  console.error('❌ Teste da reestruturação falhou:', err);
+  process.exit(1);
+});

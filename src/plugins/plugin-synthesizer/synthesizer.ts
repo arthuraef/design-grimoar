@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { withExponentialBackoff } from '../../utils/retry.js';
+import { buildProviderChain, callLlmChain } from '../../utils/llm-chain.js';
 
 export interface SynthesizerInput {
   mode: 'CREATE' | 'MERGE';
@@ -133,61 +133,17 @@ export class SynthesizerService {
 
     const userMessage = messageParts.join('\n\n');
 
-    // 1. Cliente HTTP Real para LLM (DeepSeek / OpenAI / Endpoint compatível)
-    if (this.apiKey) {
-      const endpoint = this.baseUrl.endsWith('/')
-        ? `${this.baseUrl}chat/completions`
-        : `${this.baseUrl}/chat/completions`;
-
-      console.log(`[Lexicógrafo]: Enviando requisição real para ${endpoint} (${this.model})...`);
-
+    // 1. Cadeia de provedores LLM (Fase 5): principal atual primeiro,
+    // reservas só com chave já presente no ambiente, troca automática
+    // em erro de modelo/cota/auth com registro para o resumo.
+    const chain = buildProviderChain('LEXICOGRAPHER', { apiKey: this.apiKey, baseUrl: this.baseUrl, model: this.model });
+    if (chain.length > 0) {
+      console.log(`[Lexicógrafo]: Cadeia de provedores: ${chain.map((p) => `${p.name}/${p.model}`).join(' -> ')}`);
       try {
-        const executeCall = async (modelName: string) => {
-          return await withExponentialBackoff(
-            async () => {
-              const response = await fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${this.apiKey}`,
-                },
-                body: JSON.stringify({
-                  model: modelName,
-                  messages: [
-                    { role: 'system', content: this.systemPrompt },
-                    { role: 'user', content: userMessage },
-                  ],
-                  temperature: this.temperature,
-                }),
-              });
-
-              if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`[Lexicógrafo API Error HTTP ${response.status}]: ${errorText}`);
-              }
-
-              const data: any = await response.json();
-              const text = data.choices?.[0]?.message?.content;
-              if (!text) {
-                throw new Error('[Lexicógrafo]: API retornou resposta vazia.');
-              }
-              return text.trim();
-            },
-            { maxRetries: 3, initialDelayMs: 2000 },
-            `Lexicógrafo (${modelName})`
-          );
-        };
-
-        try {
-          return await executeCall(this.model);
-        } catch (primaryErr: any) {
-          const fallbackModel = 'gemini-3.5-flash-lite';
-          if (this.model !== fallbackModel) {
-            console.warn(`⚠️ [Lexicógrafo]: Modelo primário (${this.model}) indisponível ou com cota excedida (${primaryErr.message}). Tentando fallback automático para ${fallbackModel}...`);
-            return await executeCall(fallbackModel);
-          }
-          throw primaryErr;
-        }
+        return await callLlmChain('Lexicógrafo', chain, [
+          { role: 'system', content: this.systemPrompt },
+          { role: 'user', content: userMessage },
+        ], this.temperature);
       } catch (err: any) {
         if (!this.allowFallback) {
           throw err;

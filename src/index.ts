@@ -17,6 +17,7 @@ import {
   formatBatchSummary,
   writeGithubStepSummary,
 } from './utils/batch-report.js';
+import { writeHealthReport, raiseFailureAlert } from './utils/observability.js';
 
 dotenv.config();
 
@@ -416,6 +417,11 @@ export class GrimoarOrchestrator {
         }
       }
     }
+
+    // 5b. Observabilidade (Fase 5): relatório de saúde versionado e
+    // alerta de falha (issue se houver permissão, senão arquivo no repo).
+    writeHealthReport(outcomes);
+    await raiseFailureAlert(outcomes);
 
     // 6. Persistir o estado da fila SEMPRE (sucesso ou falha). Sem isso,
     // a DLQ nunca era gravada em rodada sem publicação: o mesmo candidato
