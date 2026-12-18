@@ -10,6 +10,13 @@ import { PipelineExecutionResult } from './types/index.js';
 import { ExecutionLock } from './utils/lock.js';
 import { withExponentialBackoff } from './utils/retry.js';
 import { ProcessedUrlsTracker } from './utils/url-tracker.js';
+import {
+  BatchCandidateOutcome,
+  BatchStatePersistence,
+  allCandidatesFailed,
+  formatBatchSummary,
+  writeGithubStepSummary,
+} from './utils/batch-report.js';
 
 dotenv.config();
 
@@ -345,45 +352,106 @@ export class GrimoarOrchestrator {
 
     // 4. Selecionar próximos candidatos inéditos
     const candidates = tracker.getNextUnprocessedBatch(maxVerbetes);
+    const outcomes: BatchCandidateOutcome[] = [];
+
     if (candidates.length === 0) {
       console.log('🎉 [Curator Batch]: Todas as URLs da fila canônica já foram processadas!');
-      cleanup();
-      return;
-    }
+    } else {
+      console.log(`📋 [Curator Batch]: Selecionados ${candidates.length} candidato(s) inédito(s):`);
+      candidates.forEach((c, idx) => console.log(`   ${idx + 1}. [${c.sourceId}] ${c.conceptName} (${c.url})`));
 
-    console.log(`📋 [Curator Batch]: Selecionados ${candidates.length} candidato(s) inédito(s):`);
-    candidates.forEach((c, idx) => console.log(`   ${idx + 1}. [${c.sourceId}] ${c.conceptName} (${c.url})`));
-
-    // 5. Processamento dos candidatos no pipeline de 5 etapas
-    for (let i = 0; i < candidates.length; i++) {
-      const candidate = candidates[i];
-      if (i > 0 && process.env.STEALTH_MODE !== 'false') {
-        await this.ingestor.applyStealthDelay();
-      }
-
-      console.log(`\n▶️ Processando candidato ${i + 1}/${candidates.length}: "${candidate.conceptName}"...`);
-      try {
-        const result = await this.processContentToVerbete(candidate.url, Boolean(candidate.isAudio));
-        if (result.success) {
-          tracker.markAsProcessed(
-            candidate.url,
-            result.frontmatter?.slug,
-            result.frontmatter?.title,
-            candidate.sourceId
-          );
-          console.log(`✅ [Curator Batch]: Verbete "${candidate.conceptName}" processado e publicado com sucesso!`);
-        } else {
-          const errDetail = result.errors?.join('; ') || 'Erro não especificado';
-          console.error(`❌ [Curator Batch]: Falha ao processar "${candidate.conceptName}":`, result.errors);
-          tracker.dlq.recordFailure(candidate.url, candidate.sourceId, errDetail);
+      // 5. Processamento dos candidatos no pipeline de 5 etapas
+      for (let i = 0; i < candidates.length; i++) {
+        const candidate = candidates[i];
+        if (i > 0 && process.env.STEALTH_MODE !== 'false') {
+          await this.ingestor.applyStealthDelay();
         }
-      } catch (err: any) {
-        console.error(`❌ [Curator Batch]: Erro fatal ao processar "${candidate.conceptName}":`, err.message);
-        tracker.dlq.recordFailure(candidate.url, candidate.sourceId, err.message);
+
+        console.log(`\n▶️ Processando candidato ${i + 1}/${candidates.length}: "${candidate.conceptName}"...`);
+        try {
+          const result = await this.processContentToVerbete(candidate.url, Boolean(candidate.isAudio));
+          if (result.success) {
+            tracker.markAsProcessed(
+              candidate.url,
+              result.frontmatter?.slug,
+              result.frontmatter?.title,
+              candidate.sourceId
+            );
+            console.log(`✅ [Curator Batch]: Verbete "${candidate.conceptName}" processado e publicado com sucesso!`);
+            outcomes.push({
+              conceptName: candidate.conceptName,
+              url: candidate.url,
+              sourceId: candidate.sourceId,
+              success: true,
+              errors: [],
+              commitHash: result.commitHash,
+            });
+          } else {
+            const errDetail = result.errors?.join('; ') || 'Erro não especificado';
+            console.error(`❌ [Curator Batch]: Falha ao processar "${candidate.conceptName}":`, result.errors);
+            const dlq = tracker.dlq.recordFailure(candidate.url, candidate.sourceId, errDetail);
+            outcomes.push({
+              conceptName: candidate.conceptName,
+              url: candidate.url,
+              sourceId: candidate.sourceId,
+              success: false,
+              stage: result.stage,
+              errors: result.errors?.length ? result.errors : [errDetail],
+              dlqAttempts: dlq.attempts,
+              quarantined: dlq.quarantined,
+            });
+          }
+        } catch (err: any) {
+          console.error(`❌ [Curator Batch]: Erro fatal ao processar "${candidate.conceptName}":`, err.message);
+          const dlq = tracker.dlq.recordFailure(candidate.url, candidate.sourceId, err.message);
+          outcomes.push({
+            conceptName: candidate.conceptName,
+            url: candidate.url,
+            sourceId: candidate.sourceId,
+            success: false,
+            errors: [err.message],
+            dlqAttempts: dlq.attempts,
+            quarantined: dlq.quarantined,
+          });
+        }
       }
     }
+
+    // 6. Persistir o estado da fila SEMPRE (sucesso ou falha). Sem isso,
+    // a DLQ nunca era gravada em rodada sem publicação: o mesmo candidato
+    // falhava em toda execução, nunca atingia a quarentena e a fila
+    // ficava bloqueada em silêncio com o workflow verde.
+    const persistence: BatchStatePersistence = { committed: false, pushed: false };
+    try {
+      const persisted = await this.publisher.persistQueueState();
+      persistence.committed = persisted.committed;
+      persistence.pushed = persisted.pushed;
+      persistence.commitHash = persisted.commitHash;
+    } catch (persistErr: any) {
+      persistence.error = persistErr.message;
+      console.error(`🚨 [Curator Batch]: FALHA AO PERSISTIR O ESTADO DA FILA: ${persistErr.message}`);
+    }
+
+    // 7. Resumo da rodada no GitHub Actions (candidato, resultado e erro
+    // completo), para a causa ficar visível sem abrir o log.
+    writeGithubStepSummary(formatBatchSummary(outcomes, persistence));
 
     cleanup();
+
+    // 8. Falha visível: se todos os candidatos falharam (ou o estado não
+    // pôde ser persistido), a rodada termina com erro e o workflow fica
+    // vermelho, em vez de verde silencioso sem publicar nada.
+    if (allCandidatesFailed(outcomes)) {
+      const names = outcomes.map((o) => o.conceptName).join(', ');
+      throw new Error(
+        `[Curator Batch]: Nenhum candidato foi publicado nesta rodada (${names}). ` +
+          'Veja o resumo da execução para o erro detalhado; a falha foi registrada na DLQ.'
+      );
+    }
+    if (persistence.error) {
+      throw new Error(`[Curator Batch]: Estado da fila não persistido: ${persistence.error}`);
+    }
+
     console.log('\n🏁 [Autonomous Curator]: Rodada em lote finalizada com sucesso.');
   }
 }

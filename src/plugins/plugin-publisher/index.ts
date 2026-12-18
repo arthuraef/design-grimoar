@@ -17,6 +17,10 @@ export class PublisherPlugin {
   async bootstrapExistingVerbetes(taxonomyDir?: string): Promise<number> {
     return this.service.bootstrapExistingVerbetes(taxonomyDir);
   }
+
+  async persistQueueState(): Promise<{ committed: boolean; pushed: boolean; commitHash?: string }> {
+    return this.service.persistQueueState();
+  }
 }
 
 export default function apply(ctx: Context, config: PublisherConfig = {}) {

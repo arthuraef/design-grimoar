@@ -354,23 +354,7 @@ export class PublisherService {
       // Push para o repositório remoto com sincronização defensiva (rebase + autostash)
       let pushed = false;
       try {
-        const { stdout: remotes } = await execFileAsync('git', ['remote']);
-        if (remotes.trim()) {
-          const repo = this.config.githubRepo || process.env.GITHUB_REPO || 'arthuraef/design-grimoar';
-          const pushTarget = this.githubToken
-            ? `https://x-access-token:${this.githubToken}@github.com/${repo.replace(/^\//, '')}.git`
-            : 'origin';
-
-          // Sincronização prévia antes do push para evitar non-fast-forward
-          await this.syncRemoteBeforePush(pushTarget);
-
-          console.log(`[Publisher - Git]: Enviando push para origin/${this.githubBranch}...`);
-          await execFileAsync('git', ['push', pushTarget, this.githubBranch]);
-          pushed = true;
-          console.log('[Publisher - Git]: Push remoto concluído com sucesso.');
-        } else {
-          console.log('[Publisher - Git]: Repositório local sem remotes remotos configurados. Push ignorado.');
-        }
+        pushed = await this.pushCurrentBranch();
       } catch (pushErr: any) {
         console.warn(`[Publisher - Git]: Aviso ao realizar push: ${pushErr.message}. Commit local preservado.`);
       }
@@ -383,6 +367,80 @@ export class PublisherService {
       console.warn(`[Publisher - Git]: Erro no git (${err.message}). Utilizando hash determinístico de teste.`);
       const testHash = '000000000000000000000000000000000000dead';
       return { commitHash: testHash, commitMessage, pushed: false };
+    }
+  }
+
+  /**
+   * Push da branch atual para o remoto, com sincronização defensiva
+   * (rebase + autostash). Retorna false se não houver remote.
+   * Lança em caso de falha de push para o chamador decidir a gravidade.
+   */
+  private async pushCurrentBranch(): Promise<boolean> {
+    const { stdout: remotes } = await execFileAsync('git', ['remote']);
+    if (!remotes.trim()) {
+      console.log('[Publisher - Git]: Repositório local sem remotes remotos configurados. Push ignorado.');
+      return false;
+    }
+    const repo = this.config.githubRepo || process.env.GITHUB_REPO || 'arthuraef/design-grimoar';
+    const pushTarget = this.githubToken
+      ? `https://x-access-token:${this.githubToken}@github.com/${repo.replace(/^\//, '')}.git`
+      : 'origin';
+
+    // Sincronização prévia antes do push para evitar non-fast-forward
+    await this.syncRemoteBeforePush(pushTarget);
+
+    console.log(`[Publisher - Git]: Enviando push para origin/${this.githubBranch}...`);
+    await execFileAsync('git', ['push', pushTarget, this.githubBranch]);
+    console.log('[Publisher - Git]: Push remoto concluído com sucesso.');
+    return true;
+  }
+
+  /**
+   * Persiste o estado da fila do curador (tracker de URLs processadas
+   * e DLQ de falhas) em commit + push, sempre que os arquivos tiverem
+   * mudado — inclusive em rodadas sem publicação. Sem isso, uma falha
+   * nunca era gravada: o mesmo candidato falhava em toda execução,
+   * nunca atingia a quarentena e a fila ficava bloqueada em silêncio.
+   * Sem mudanças, nenhum commit (vazio) é feito.
+   */
+  public async persistQueueState(): Promise<{ committed: boolean; pushed: boolean; commitHash?: string }> {
+    const stateFiles = ['taxonomia/.processed-urls.json', 'taxonomia/.failed-urls.json'].filter((rel) =>
+      fs.existsSync(path.resolve(rel))
+    );
+    if (stateFiles.length === 0) {
+      return { committed: false, pushed: false };
+    }
+
+    try {
+      this.cleanGitLocks();
+      await this.ensureGitIdentity();
+
+      const { stdout: status } = await execFileAsync('git', ['status', '--porcelain', '--', ...stateFiles]);
+      if (!status.trim()) {
+        console.log('[Publisher - Git]: Estado da fila sem mudanças; nenhum commit de estado necessário.');
+        return { committed: false, pushed: false };
+      }
+
+      for (const rel of stateFiles) {
+        await execFileAsync('git', ['add', rel]);
+      }
+      await execFileAsync('git', [
+        'commit',
+        '-m',
+        'chore(curator): persiste estado da fila (tracker/DLQ)',
+      ]);
+      const { stdout: hashStdout } = await execFileAsync('git', ['rev-parse', 'HEAD']);
+      const commitHash = hashStdout.trim();
+      console.log(`[Publisher - Git]: Estado da fila commitado: ${commitHash}`);
+
+      const pushed = await this.pushCurrentBranch();
+      return { committed: true, pushed, commitHash };
+    } catch (err: any) {
+      if (!this.allowFallback) {
+        throw new Error(`[Publisher - Git]: Falha ao persistir estado da fila: ${err.message}`);
+      }
+      console.warn(`[Publisher - Git]: Erro ao persistir estado da fila (${err.message}). Ignorado no modo de teste.`);
+      return { committed: false, pushed: false };
     }
   }
 
