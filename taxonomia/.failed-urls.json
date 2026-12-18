@@ -1,5 +1,20 @@
 {
   "version": 1,
   "quarantinedCount": 0,
-  "failedUrls": {}
+  "failedUrls": {
+    "https://lawsofux.com/millers-law": {
+      "url": "https://lawsofux.com/millers-law/",
+      "sourceId": "lawsofux",
+      "attempts": 1,
+      "quarantined": false,
+      "lastError": "[Firecrawl MCP] Falha ao raspar https://lawsofux.com/millers-law/ (HTTP 410): {\"success\":false,\"code\":\"ENDPOINT_REMOVED\",\"error\":\"/v1/scrape is deprecated. Use /v2/scrape instead. See https://docs.firecrawl.dev/migrate-to-v2.\",\"detail\":\"/v1/scrape is deprecated. Use /v2/scrape instead. See https://docs.firecrawl.dev/migrate-to-v2.\",\"replacement\":\"/v2/scrape\",\"documentation_url\":\"https://docs.firecrawl.dev/migrate-to-v2\"}",
+      "history": [
+        {
+          "attempt": 1,
+          "error": "[Firecrawl MCP] Falha ao raspar https://lawsofux.com/millers-law/ (HTTP 410): {\"success\":false,\"code\":\"ENDPOINT_REMOVED\",\"error\":\"/v1/scrape is deprecated. Use /v2/scrape instead. See https://docs.firecrawl.dev/migrate-to-v2.\",\"detail\":\"/v1/scrape is deprecated. Use /v2/scrape instead. See https://docs.firecrawl.dev/migrate-to-v2.\",\"replacement\":\"/v2/scrape\",\"documentation_url\":\"https://docs.firecrawl.dev/migrate-to-v2\"}",
+          "timestamp": "2026-12-18T13:03:01.509Z"
+        }
+      ]
+    }
+  }
 }

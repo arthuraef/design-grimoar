@@ -8,7 +8,9 @@
     "https://lawsofux.com/",
     "https://lawsofux.com/en/fitts-law/",
     "https://lawsofux.com/fittss-law/",
-    "https://lawsofux.com/fitts-law/"
+    "https://lawsofux.com/fitts-law/",
+    "https://lawsofux.com/hicks-law/",
+    "https://doi.org/10.1080/17470215208416600"
   ],
   "history": [
     {
@@ -71,6 +73,20 @@
       "url": "https://lawsofux.com/fitts-law/",
       "slug": "fitts-law",
       "title": "Fitts's Law",
+      "sourceId": "existing-file",
+      "processedAt": "2026-11-06T00:00:00Z"
+    },
+    {
+      "url": "https://lawsofux.com/hicks-law/",
+      "slug": "hicks-law",
+      "title": "Hick's Law",
+      "sourceId": "existing-file",
+      "processedAt": "2026-11-06T00:00:00Z"
+    },
+    {
+      "url": "https://doi.org/10.1080/17470215208416600",
+      "slug": "hicks-law",
+      "title": "Hick's Law",
       "sourceId": "existing-file",
       "processedAt": "2026-11-06T00:00:00Z"
     }
