@@ -252,8 +252,8 @@ window.GRIMOAR_I18N = {
 
     // Template editorial (redesign Work & Co)
     'home.kicker': {
-      'pt-BR': 'Enciclopédia autônoma · Tratado canônico · MMXXVI',
-      'en': 'Autonomous encyclopedia · Canonical treatise · MMXXVI',
+      'pt-BR': 'Tratado canônico · MMXXVI',
+      'en': 'Canonical treatise · MMXXVI',
     },
     'home.meta_verbetes': {
       'pt-BR': 'Verbetes catalogados',
@@ -302,6 +302,10 @@ window.GRIMOAR_I18N = {
     'header.breadcrumbs_aria': {
       'pt-BR': 'Navegação em trilha',
       'en': 'Breadcrumb navigation',
+    },
+    'header.theme_aria': {
+      'pt-BR': 'Alternar modo escuro/claro',
+      'en': 'Toggle dark/light mode',
     },
     'header.search_aria': {
       'pt-BR': 'Abrir busca no Grimoar',

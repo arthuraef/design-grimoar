@@ -68,6 +68,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       <div class="notion-stage">
         
         <header class="notion-header-bar">
+          {breadcrumbs.length > 0 && (
           <nav class="notion-breadcrumbs" aria-label="Navegação em trilha" data-i18n-aria="header.breadcrumbs_aria">
             {breadcrumbs.map((crumb, idx) => (
               <>
@@ -82,6 +83,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
               </>
             ))}
           </nav>
+          )}
 
           <div class="notion-header-actions">
             <!-- Botão de Busca no Header: visível apenas quando o campo de busca do corpo estiver escondido pelo scroll -->
@@ -92,7 +94,8 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
               aria-label="Abrir busca no Grimoar"
               data-i18n-aria="header.search_aria"
             >
-              <span data-i18n="header.search">Buscar</span>
+              <svg class="g-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+              <span class="g-btn-text" data-i18n="header.search">Buscar</span>
               <kbd class="notion-kbd">⌘K</kbd>
             </button>
             <LanguageToggle />

@@ -50,9 +50,9 @@ const domainTitle = (id: string) => domains.find((d) => d.id === id)?.title || i
 const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '—';
 ---
 
-<NotionLayout title="Design Grimoar — Enciclopédia Canônica de Product Design" currentSlug="">
+<NotionLayout title="Design Grimoar — Enciclopédia Canônica de Product Design" currentSlug="" breadcrumbs={[]}>
   <!-- Capa / manifesto tipográfico -->
-  <p class="g-kicker"><span class="g-kicker-accent">●</span>&ensp;<span data-i18n="home.kicker">Enciclopédia autônoma · Tratado canônico · MMXXVI</span></p>
+  <p class="g-kicker"><span class="g-kicker-accent">●</span>&ensp;<span data-i18n="home.kicker">Tratado canônico · MMXXVI</span></p>
   <h1 class="g-poster">Design<br />Grimoar<sup>®</sup></h1>
 
   <p class="g-manifesto">

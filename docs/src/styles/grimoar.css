@@ -229,6 +229,7 @@ a { color: inherit; }
   border-color: var(--invert-bg);
 }
 .notion-header-search-btn.is-hidden { display: none; }
+.g-btn-icon { display: none; }
 
 .notion-language-wrapper { position: relative; }
 .notion-language-dropdown {
@@ -724,20 +725,56 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
 
 @media (max-width: 960px) {
   .notion-layout { grid-template-columns: minmax(0, 1fr); }
+  /* Header mobile em uma linha: logo à esquerda, ícones à direita */
   .notion-sidebar {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 41;
     height: auto;
     overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--line-soft);
-    padding: 20px var(--gutter);
-    gap: 16px;
+    background: var(--bg);
+    padding: 14px var(--gutter);
+    gap: 0;
   }
   .notion-brand { font-size: 20px; }
   .notion-brand small { display: none; }
   .notion-sidebar-search-btn { display: none; }
-  .notion-sidebar-nav { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; }
-  .notion-sidebar-section { display: none; }
+  .notion-sidebar-nav { display: none; }
+  .notion-header-bar {
+    position: fixed;
+    top: 11px;
+    right: var(--gutter);
+    z-index: 42;
+    padding: 0;
+    border-bottom: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+  .notion-header-actions { gap: 6px; }
+  .notion-header-search-btn,
+  .notion-theme-toggle,
+  .notion-language-toggle {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    background: var(--bg);
+  }
+  .notion-header-search-btn.is-hidden { display: inline-flex; }
+  .notion-header-search-btn .g-btn-text,
+  .notion-header-search-btn .notion-kbd,
+  #language-label,
+  .notion-language-chevron,
+  #theme-icon,
+  #theme-label { display: none; }
+  .g-btn-icon { display: block; width: 21px; height: 21px; }
+  .g-flag { width: 24px; height: 17px; border: 1px solid var(--line-soft); }
+  html[data-lang='en'] .g-flag-br { display: none; }
+  html:not([data-lang='en']) .g-flag-us { display: none; }
+  html[data-theme='dark'] .g-icon-moon { display: none; }
+  html:not([data-theme='dark']) .g-icon-sun { display: none; }
   .g-section, .g-summary { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .g-section-label { padding-top: 0; }
   .g-section-label .g-kicker { position: static; }

@@ -2,8 +2,10 @@
 // ThemeToggle.astro — alternância claro/escuro (inversão preto/branco)
 ---
 
-<button id="theme-toggle" class="notion-theme-toggle" aria-label="Alternar modo escuro/claro" title="Alternar tema">
+<button id="theme-toggle" class="notion-theme-toggle" aria-label="Alternar modo escuro/claro" data-i18n-aria="header.theme_aria" title="Alternar tema">
   <span id="theme-icon" aria-hidden="true">◐</span>
+  <svg class="g-btn-icon g-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg>
+  <svg class="g-btn-icon g-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="5" y1="5" x2="6.8" y2="6.8"></line><line x1="17.2" y1="17.2" x2="19" y2="19"></line><line x1="5" y1="19" x2="6.8" y2="17.2"></line><line x1="17.2" y1="6.8" x2="19" y2="5"></line></svg>
   <span id="theme-label" data-i18n="header.theme">Tema</span>
 </button>
 
