@@ -242,6 +242,60 @@
           "subdominio": "etica-e-impacto",
           "status": "pendente",
           "isAudio": true
+        },
+        {
+          "conceito": "User Interviews",
+          "url": "https://www.nngroup.com/articles/user-interviews/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "05-product-design-strategy",
+          "subdominio": "research",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Usability Testing",
+          "url": "https://www.nngroup.com/articles/usability-testing-101/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "05-product-design-strategy",
+          "subdominio": "research",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Card Sorting",
+          "url": "https://www.nngroup.com/articles/card-sorting-definition/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "05-product-design-strategy",
+          "subdominio": "research",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Think-Aloud Protocol",
+          "url": "https://www.nngroup.com/articles/thinking-aloud-the-1-usability-tool/",
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "05-product-design-strategy",
+          "subdominio": "research",
+          "status": "pendente"
+        },
+        {
+          "conceito": "Jobs To Be Done",
+          "url": null,
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "05-product-design-strategy",
+          "subdominio": "discovery",
+          "status": "fonte-pendente-verificacao"
+        },
+        {
+          "conceito": "Continuous Discovery",
+          "url": null,
+          "fonte": "nngroup",
+          "sourceId": "nngroup",
+          "dominio": "05-product-design-strategy",
+          "subdominio": "discovery",
+          "status": "fonte-pendente-verificacao"
         }
       ]
     },

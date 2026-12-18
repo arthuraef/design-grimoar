@@ -81,24 +81,24 @@ window.GRIMOAR_I18N = {
       'en': 'Editorial typography, perceptual contrast, color theory, and spatial rhythm.',
     },
     'domain.04.label': {
-      'pt-BR': '04. Design Systems',
-      'en': '04. Design Systems',
+      'pt-BR': '04. Design Systems & Governance',
+      'en': '04. Design Systems & Governance',
     },
     'domain.04.title': {
-      'pt-BR': 'Design Systems',
-      'en': 'Design Systems',
+      'pt-BR': 'Design Systems & Governance',
+      'en': 'Design Systems & Governance',
     },
     'domain.04.desc': {
       'pt-BR': 'Design tokens, componentes atômicos, acessibilidade e governança de escala.',
       'en': 'Design tokens, atomic components, accessibility, and scale governance.',
     },
     'domain.05.label': {
-      'pt-BR': '05. Product Strategy',
-      'en': '05. Product Strategy',
+      'pt-BR': '05. Product Strategy & Discovery',
+      'en': '05. Product Strategy & Discovery',
     },
     'domain.05.title': {
-      'pt-BR': 'Product Design Strategy',
-      'en': 'Product Design Strategy',
+      'pt-BR': 'Product Strategy & Discovery',
+      'en': 'Product Strategy & Discovery',
     },
     'domain.05.desc': {
       'pt-BR': 'Problem framing, discovery contínuo, hipóteses de valor e métricas de impacto.',
