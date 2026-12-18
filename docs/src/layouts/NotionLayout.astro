@@ -44,9 +44,13 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
           const preferredTheme = storedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
           document.documentElement.setAttribute('data-theme', preferredTheme);
 
-          const storedLang = localStorage.getItem('grimoar-lang') || 'pt-BR';
-          document.documentElement.lang = storedLang === 'en' ? 'en' : 'pt-BR';
-          document.documentElement.setAttribute('data-lang', storedLang);
+          const storedLang = localStorage.getItem('grimoar-lang');
+          const navLang = (navigator.language || '').toLowerCase();
+          const activeLang = (storedLang === 'en' || storedLang === 'pt-BR')
+            ? storedLang
+            : (navLang.startsWith('en') ? 'en' : 'pt-BR');
+          document.documentElement.lang = activeLang === 'en' ? 'en' : 'pt-BR';
+          document.documentElement.setAttribute('data-lang', activeLang);
         } catch (e) {}
       })();
     </script>
@@ -64,16 +68,16 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       <div class="notion-stage">
         
         <header class="notion-header-bar">
-          <nav class="notion-breadcrumbs" aria-label="Navegação em trilha">
+          <nav class="notion-breadcrumbs" aria-label="Navegação em trilha" data-i18n-aria="header.breadcrumbs_aria">
             {breadcrumbs.map((crumb, idx) => (
               <>
                 {idx > 0 && <span style="color: var(--accent);">/</span>}
                 {crumb.href ? (
                   <a href={`${cleanBase}${crumb.href === '/' ? '/' : crumb.href}`} class="notion-breadcrumb-link">
-                    <span data-i18n={idx === 0 ? 'breadcrumbs.home' : undefined}>{crumb.label}</span>
+                    <span data-i18n={idx === 0 ? 'breadcrumbs.home' : (crumb as any).i18nKey}>{crumb.label}</span>
                   </a>
                 ) : (
-                  <span>{crumb.label}</span>
+                  <span data-i18n={(crumb as any).i18nKey}>{crumb.label}</span>
                 )}
               </>
             ))}
@@ -86,7 +90,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
               class="notion-header-search-btn"
               id="header-search-trigger"
               aria-label="Abrir busca no Grimoar"
-              data-i18n-aria="header.search"
+              data-i18n-aria="header.search_aria"
             >
               <span data-i18n="header.search">Buscar</span>
               <kbd class="notion-kbd">⌘K</kbd>
@@ -100,8 +104,8 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
         <main class="notion-page-container">
           <slot />
           <footer class="g-footer">
-            <span>Design Grimoar<sup>®</sup> — Tratado canônico de Product Design</span>
-            <span><a href={`${cleanBase}/`}>Índice</a> · MMXXVI</span>
+            <span data-i18n="footer.tagline">Design Grimoar<sup>®</sup> — Tratado canônico de Product Design</span>
+            <span><a href={`${cleanBase}/`} data-i18n="footer.index">Índice</a> · MMXXVI</span>
           </footer>
         </main>
       </div>

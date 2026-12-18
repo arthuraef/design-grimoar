@@ -44,7 +44,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
   <div>
     <a href={`${cleanBase}/`} class="notion-brand">
       Design<br />Grimoar<sup>®</sup>
-      <small>Tratado canônico · Product Design</small>
+      <small data-i18n="sidebar.brand_sub">Tratado canônico · Product Design</small>
     </a>
   </div>
 
@@ -59,7 +59,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
     <kbd class="notion-kbd">⌘K</kbd>
   </button>
 
-  <nav class="notion-sidebar-nav" aria-label="Domínios do Grimoar">
+  <nav class="notion-sidebar-nav" aria-label="Domínios do Grimoar" data-i18n-aria="sidebar.nav_aria">
     <a href={`${cleanBase}/`} class={`notion-nav-item ${currentSlug === '' ? 'active' : ''}`}>
       <span class="g-nav-num">00</span>
       <span data-i18n="sidebar.nav_home">Início / Cânone</span>

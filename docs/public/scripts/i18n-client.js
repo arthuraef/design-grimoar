@@ -34,6 +34,17 @@
   function translateUI(lang) {
     const isEn = lang === 'en';
 
+    // 0. Captura dos originais (pt-BR) antes de qualquer mutação
+    const contentEl = document.querySelector('.notion-content');
+    if (contentEl && !contentEl.hasAttribute('data-original-content')) {
+      contentEl.setAttribute('data-original-content', contentEl.innerHTML);
+    }
+    document.querySelectorAll('.g-summary-text, [data-summary-slug]').forEach((el) => {
+      if (!el.hasAttribute('data-original-summary')) {
+        el.setAttribute('data-original-summary', el.innerHTML);
+      }
+    });
+
     // 1. Elementos com data-i18n (Texto / HTML)
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
@@ -154,16 +165,13 @@
     const verbeteData = I18N.verbetes ? I18N.verbetes[currentSlug] : null;
 
     if (verbeteData) {
-      // Traduz o Callout de Resumo/Síntese
-      const calloutBody = document.querySelector('[data-pagefind-meta="summary"] .notion-callout-body');
-      if (calloutBody) {
-        if (!calloutBody.hasAttribute('data-original-summary')) {
-          calloutBody.setAttribute('data-original-summary', calloutBody.innerHTML);
-        }
+      // Traduz o resumo "Em 30 segundos" do template editorial
+      const summaryEl = document.querySelector('.g-summary-text');
+      if (summaryEl) {
         if (isEn && verbeteData.summary) {
-          calloutBody.innerHTML = `<strong>Conceptual Synthesis:</strong> ${verbeteData.summary}`;
+          summaryEl.textContent = verbeteData.summary;
         } else {
-          calloutBody.innerHTML = calloutBody.getAttribute('data-original-summary');
+          summaryEl.innerHTML = summaryEl.getAttribute('data-original-summary');
         }
       }
 
@@ -207,6 +215,30 @@
         }
       }
     }
+    // 9. Resumos de verbetes em listagens (home: destaque e índice A–Z)
+    document.querySelectorAll('[data-summary-slug]').forEach((el) => {
+      const slug = el.getAttribute('data-summary-slug');
+      const data = I18N.verbetes ? I18N.verbetes[slug] : null;
+      if (isEn && data && data.summary) {
+        el.textContent = data.summary;
+      } else if (el.hasAttribute('data-original-summary')) {
+        el.innerHTML = el.getAttribute('data-original-summary');
+      }
+    });
+
+    // 10. Subdomínio no kicker do verbete
+    document.querySelectorAll('[data-i18n-subdomain]').forEach((el) => {
+      const slug = el.getAttribute('data-i18n-subdomain');
+      if (!el.hasAttribute('data-original-text')) {
+        el.setAttribute('data-original-text', el.innerHTML);
+      }
+      const entry = I18N.subdomains ? I18N.subdomains[slug] : null;
+      if (isEn && entry && entry['en']) {
+        el.textContent = entry['en'];
+      } else {
+        el.innerHTML = el.getAttribute('data-original-text');
+      }
+    });
   }
 
   // Atualizar botões de idioma na UI
@@ -259,9 +291,7 @@
     document.documentElement.lang = active === 'en' ? 'en' : 'pt-BR';
     document.documentElement.setAttribute('data-lang', active);
     updateLanguageButtons(active);
-    if (active === 'en') {
-      translateUI('en');
-    }
+    translateUI(active);
 
     // Configuração do dropdown de idiomas
     const toggleBtn = document.getElementById('language-toggle');

@@ -83,6 +83,21 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       }
     }
 
+    // Tradução das strings dinâmicas conforme o idioma ativo
+    function t(key, fallback) {
+      var lang = document.documentElement.getAttribute('data-lang') === 'en' ? 'en' : 'pt-BR';
+      var entry = window.GRIMOAR_I18N && window.GRIMOAR_I18N.ui && window.GRIMOAR_I18N.ui[key];
+      return (entry && entry[lang]) || fallback;
+    }
+    var DOMAIN_TITLES = {
+      '01-psicologia-cognitiva': 'domain.01.title',
+      '02-ux-interaction-design': 'domain.02.title',
+      '03-ui-visual-design': 'domain.03.title',
+      '04-design-systems': 'domain.04.title',
+      '05-product-design-strategy': 'domain.05.title',
+      '06-designops-engineering': 'domain.06.title',
+    };
+
     // Carrega e monta os filtros laterais / superiores a partir das facetas do Pagefind
     async function loadFacetedFilters() {
       if (!pagefind) return;
@@ -92,7 +107,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
 
         // Limpa exceto o botão "Todos" e a label
         const allBtn = facetsContainer.querySelector('[data-filter-type="all"]');
-        facetsContainer.innerHTML = '<span class="notion-facet-label">Filtros:</span>';
+        facetsContainer.innerHTML = '<span class="notion-facet-label">' + t('search.filters_label', 'Filtros:') + '</span>';
         if (allBtn) facetsContainer.appendChild(allBtn);
 
         // Facetas de Categoria (Domínio)
@@ -101,7 +116,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'notion-facet-pill';
-            btn.textContent = cat;
+            btn.textContent = DOMAIN_TITLES[cat] ? t(DOMAIN_TITLES[cat], cat) : cat;
             btn.dataset.filterType = 'Categoria';
             btn.dataset.filterValue = cat;
             btn.addEventListener('click', () => toggleFacet('Categoria', cat, btn));
@@ -199,11 +214,11 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       debounceTimer = setTimeout(async () => {
         if (!pagefind) await loadPagefind();
         if (!pagefind) {
-          resultsContainer.innerHTML = '<div class="notion-search-empty">Índice do Pagefind gerado após o build. Execute <code>npm run build:docs</code>.</div>';
+          resultsContainer.innerHTML = '<div class="notion-search-empty">' + t('search.no_index', 'Índice do Pagefind gerado após o build.') + '</div>';
           return;
         }
 
-        resultsContainer.innerHTML = '<div class="notion-search-loading">Pesquisando no cânone...</div>';
+        resultsContainer.innerHTML = '<div class="notion-search-loading">' + t('search.loading', 'Pesquisando no cânone...') + '</div>';
 
         const filterOptions = {};
         if (activeCategory) filterOptions.Categoria = activeCategory;
@@ -219,7 +234,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
           selectedIndex = -1;
           renderResults(results, query);
         } catch (e) {
-          resultsContainer.innerHTML = '<div class="notion-search-empty">Erro ao consultar o índice do Pagefind.</div>';
+          resultsContainer.innerHTML = '<div class="notion-search-empty">' + t('search.error', 'Erro ao consultar o índice do Pagefind.') + '</div>';
         }
       }, 120);
     }
@@ -229,7 +244,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       if (results.length === 0) {
         resultsContainer.innerHTML = `
           <div class="notion-search-empty">
-            Nenhum verbete encontrado para "${query || 'os filtros selecionados'}".
+            ${t('search.no_results', 'Nenhum verbete encontrado para')} "${query || t('search.no_results_filters', 'os filtros selecionados')}".
           </div>
         `;
         return;
@@ -242,8 +257,9 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
         a.className = 'notion-search-item';
         a.dataset.index = index;
 
-        const title = item.meta?.title || 'Verbete';
-        const category = item.filters?.Categoria?.[0] || 'Cânone';
+        const title = item.meta?.title || t('search.verbete_fallback', 'Verbete');
+        const rawCategory = item.filters?.Categoria?.[0];
+        const category = rawCategory ? (DOMAIN_TITLES[rawCategory] ? t(DOMAIN_TITLES[rawCategory], rawCategory) : rawCategory) : t('search.canon_fallback', 'Cânone');
         const excerpt = item.excerpt || '';
 
         a.innerHTML = `

@@ -103,7 +103,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
 
 const breadcrumbs = [
   { label: 'Design Grimoar', href: '/' },
-  { label: `${domainInfo.code} · ${domainInfo.name}` },
+  { label: `${domainInfo.code} · ${domainInfo.name}`, i18nKey: `domain.${domainInfo.code}.label` },
   { label: title },
 ];
 ---
@@ -112,8 +112,8 @@ const breadcrumbs = [
   <article data-pagefind-body>
     <header class="g-doc-head">
       <p class="g-kicker">
-        <span class="g-kicker-accent">●</span>&ensp;Domínio {domainInfo.code} — {domainInfo.name}
-        {subdomain && <> · {subdomain.replace(/-/g, ' ')}</>}
+        <span class="g-kicker-accent">●</span>&ensp;<span data-i18n="doc.kicker_domain">Domínio</span> {domainInfo.code} — <span data-i18n={`domain.${domainInfo.code}.title`}>{domainInfo.name}</span>
+        {subdomain && <> · <span data-i18n-subdomain={subdomain}>{subdomain.replace(/-/g, ' ')}</span></>}
       </p>
       <h1 class="g-doc-title" data-pagefind-meta="title">{title}</h1>
     </header>
@@ -121,7 +121,7 @@ const breadcrumbs = [
     {summary && (
       <div class="g-summary" data-pagefind-meta="summary">
         <div class="g-section-label">
-          <p class="g-kicker">Em 30<br />segundos</p>
+          <p class="g-kicker" data-i18n="doc.summary_label">Em 30 segundos</p>
         </div>
         <p class="g-summary-text">{summary}</p>
       </div>
@@ -171,28 +171,24 @@ const breadcrumbs = [
     {currentSlug === 'hicks-law' && (
       <figure class="g-figure" data-pagefind-ignore>
         <div class="g-figure-head">
-          <span class="g-kicker">Figura 01 — Tempo de decisão × opções</span>
+          <span class="g-kicker" data-i18n="doc.figure_title">Figura 01 — Tempo de decisão × opções</span>
           <span class="g-figure-formula"><em>T</em> = <em>b</em> · log<sub>2</sub>(<em>n</em> + 1)</span>
         </div>
-        <svg id="hick-svg" viewBox="0 0 720 320" role="img" aria-label="Curva logarítmica da Lei de Hick: o tempo de decisão cresce rápido nas primeiras opções e desacelera depois.">
+        <svg id="hick-svg" viewBox="0 0 720 320" role="img" aria-label="Curva logarítmica da Lei de Hick: o tempo de decisão cresce rápido nas primeiras opções e desacelera depois." data-i18n-aria="doc.figure_aria">
           <line x1="56" y1="272" x2="696" y2="272" stroke="currentColor" stroke-width="1.5" opacity="0.35" />
           <line x1="56" y1="24" x2="56" y2="272" stroke="currentColor" stroke-width="1.5" opacity="0.35" />
           <path id="hick-path" fill="none" stroke="#e30613" stroke-width="3.5" stroke-linecap="round" />
           <circle id="hick-dot" r="8" fill="#e30613" stroke="#fff" stroke-width="2.5" />
-          <text x="56" y="300" font-size="12" fill="currentColor" opacity="0.6" font-family="JetBrains Mono, monospace">1 opção</text>
-          <text x="696" y="300" font-size="12" fill="currentColor" opacity="0.6" text-anchor="end" font-family="JetBrains Mono, monospace">64 opções</text>
+          <text x="56" y="300" font-size="12" fill="currentColor" opacity="0.6" font-family="JetBrains Mono, monospace" data-i18n="doc.figure_one">1 opção</text>
+          <text x="696" y="300" font-size="12" fill="currentColor" opacity="0.6" text-anchor="end" font-family="JetBrains Mono, monospace" data-i18n="doc.figure_many">64 opções</text>
           <text x="48" y="32" font-size="12" fill="currentColor" opacity="0.6" text-anchor="end" font-family="JetBrains Mono, monospace">T</text>
         </svg>
         <div class="g-figure-controls">
-          <label for="hick-range">Opções (n)</label>
+          <label for="hick-range" data-i18n="doc.figure_options_label">Opções (n)</label>
           <input type="range" id="hick-range" min="1" max="64" step="1" value="8" />
           <span class="g-figure-readout" id="hick-readout"></span>
         </div>
-        <figcaption class="g-figure-caption">
-          Arraste para variar o número de opções: sair de 1 para 2 custa muito mais tempo de decisão
-          do que sair de 32 para 64 — é a curva logarítmica de Hick (1952) e Hyman (1953) em ação.
-          Agrupar e revelar progressivamente achata a curva na prática.
-        </figcaption>
+        <figcaption class="g-figure-caption" data-i18n="doc.figure_caption">Arraste para variar o número de opções: sair de 1 para 2 custa muito mais tempo de decisão do que sair de 32 para 64 — é a curva logarítmica de Hick (1952) e Hyman (1953) em ação. Agrupar e revelar progressivamente achata a curva na prática.</figcaption>
         <script is:inline>
           (function () {
             var range = document.getElementById('hick-range');
@@ -215,10 +211,13 @@ const breadcrumbs = [
               dot.setAttribute('cx', x(n).toFixed(1));
               dot.setAttribute('cy', y(n).toFixed(1));
               var delta = Math.round(t(Math.min(n * 2, 128)) - t(n));
-              readout.innerHTML = n + ' opções → <span class="g-readout-accent">' +
-                Math.round(t(n)) + ' ms</span> · dobrar: +' + delta + ' ms';
+              var en = document.documentElement.getAttribute('data-lang') === 'en';
+              var optWord = en ? (n === 1 ? 'option' : 'options') : (n === 1 ? 'opção' : 'opções');
+              readout.innerHTML = n + ' ' + optWord + ' → <span class="g-readout-accent">' +
+                Math.round(t(n)) + ' ms</span> · ' + (en ? 'double' : 'dobrar') + ': +' + delta + ' ms';
             }
             range.addEventListener('input', update);
+            document.addEventListener('grimoar:language-change', update);
             update();
           })();
         </script>
@@ -238,34 +237,34 @@ const breadcrumbs = [
           {backlinks.map((bl) => (
             <a href={`${cleanBase}/${bl.slug}`} class="notion-backlink-item">
               <span class="notion-backlink-item-title">{bl.title}</span>
-              {bl.domain && <span class="notion-backlink-item-domain">{domainNames[bl.domain]?.name || bl.domain} →</span>}
+              {bl.domain && <span class="notion-backlink-item-domain"><span data-i18n={domainNames[bl.domain] ? `domain.${domainNames[bl.domain].code}.title` : undefined}>{domainNames[bl.domain]?.name || bl.domain}</span> →</span>}
             </a>
           ))}
         </div>
       </div>
     )}
 
-    <nav class="g-doc-nav" aria-label="Navegação entre verbetes" data-pagefind-ignore>
+    <nav class="g-doc-nav" aria-label="Navegação entre verbetes" data-i18n-aria="doc.nav_aria" data-pagefind-ignore>
       {prevDoc ? (
         <a href={`${cleanBase}/${slugOf(prevDoc)}`}>
-          <span class="g-nav-dir">← Verbete anterior</span>
+          <span class="g-nav-dir" data-i18n="doc.nav_prev">← Verbete anterior</span>
           <span class="g-nav-title">{prevDoc.data.title}</span>
         </a>
       ) : (
         <a href={`${cleanBase}/`}>
-          <span class="g-nav-dir">← Voltar</span>
-          <span class="g-nav-title">Índice do Grimoar</span>
+          <span class="g-nav-dir" data-i18n="doc.nav_back">← Voltar</span>
+          <span class="g-nav-title" data-i18n="doc.nav_index">Índice do Grimoar</span>
         </a>
       )}
       {nextDoc ? (
         <a class="g-nav-next" href={`${cleanBase}/${slugOf(nextDoc)}`}>
-          <span class="g-nav-dir">Próximo verbete →</span>
+          <span class="g-nav-dir" data-i18n="doc.nav_next">Próximo verbete →</span>
           <span class="g-nav-title">{nextDoc.data.title}</span>
         </a>
       ) : (
         <a class="g-nav-next" href={`${cleanBase}/`}>
-          <span class="g-nav-dir">Voltar →</span>
-          <span class="g-nav-title">Índice do Grimoar</span>
+          <span class="g-nav-dir" data-i18n="doc.nav_back_fwd">Voltar →</span>
+          <span class="g-nav-title" data-i18n="doc.nav_index">Índice do Grimoar</span>
         </a>
       )}
     </nav>

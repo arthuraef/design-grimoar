@@ -52,7 +52,7 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
 
 <NotionLayout title="Design Grimoar — Enciclopédia Canônica de Product Design" currentSlug="">
   <!-- Capa / manifesto tipográfico -->
-  <p class="g-kicker"><span class="g-kicker-accent">●</span>&ensp;Enciclopédia autônoma · Tratado canônico · MMXXVI</p>
+  <p class="g-kicker"><span class="g-kicker-accent">●</span>&ensp;<span data-i18n="home.kicker">Enciclopédia autônoma · Tratado canônico · MMXXVI</span></p>
   <h1 class="g-poster">Design<br />Grimoar<sup>®</sup></h1>
 
   <p class="g-manifesto">
@@ -60,9 +60,9 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
   </p>
 
   <div class="g-meta-row">
-    <span><span class="g-meta-num">{String(allVerbetes.length).padStart(2, '0')}</span>Verbetes catalogados</span>
-    <span><span class="g-meta-num">{String(domainsWithContent).padStart(2, '0')}/06</span>Domínios com conteúdo</span>
-    <span><span class="g-meta-num">PT</span>Termos técnicos em English</span>
+    <span><span class="g-meta-num">{String(allVerbetes.length).padStart(2, '0')}</span><span data-i18n="home.meta_verbetes">Verbetes catalogados</span></span>
+    <span><span class="g-meta-num">{String(domainsWithContent).padStart(2, '0')}/06</span><span data-i18n="home.meta_domains">Domínios com conteúdo</span></span>
+    <span><span class="g-meta-num" data-i18n="home.meta_terms_code">PT</span><span data-i18n="home.meta_terms">Termos técnicos em English</span></span>
   </div>
 
   <!-- Busca hero -->
@@ -91,14 +91,14 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
       <button type="button" class="notion-quick-pill" data-quick-search="Cognitive Load">Cognitive Load</button>
       <button type="button" class="notion-quick-pill" data-quick-search="Fitts's Law">Fitts's Law</button>
       <button type="button" class="notion-quick-pill" data-quick-search="Jakob's Law">Jakob's Law</button>
-      <button type="button" class="notion-quick-pill" data-quick-search="Psicologia Cognitiva">Psicologia Cognitiva</button>
+      <button type="button" class="notion-quick-pill" data-quick-search="Psicologia Cognitiva" data-i18n="domain.01.title">Psicologia Cognitiva</button>
     </div>
   </div>
 
   <!-- Domínios como capítulos editoriais -->
   <section class="g-section">
     <div class="g-section-label">
-      <p class="g-kicker">Capítulos<br />01 — 06</p>
+      <p class="g-kicker" data-i18n="home.chapters_label">Capítulos<br />01 — 06</p>
     </div>
     <div>
       <h2 class="g-section-title" data-i18n="home.tax_title">Taxonomia Canônica &amp; Domínios Oficiais</h2>
@@ -147,31 +147,31 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
   <!-- Verbete em destaque -->
   {featured && (
     <a class="g-feature" href={`${cleanBase}/${slugOf(featured)}`}>
-      <p class="g-kicker">Verbete em destaque · Domínio {domainCode(featured.data?.domain || '')} — {domainTitle(featured.data?.domain || '')}</p>
+      <p class="g-kicker"><span data-i18n="home.featured_kicker">Verbete em destaque</span> · <span data-i18n="doc.kicker_domain">Domínio</span> {domainCode(featured.data?.domain || '')} — <span data-i18n={`domain.${domainCode(featured.data?.domain || '')}.title`}>{domainTitle(featured.data?.domain || '')}</span></p>
       <p class="g-feature-title">{featured.data?.title}</p>
-      {featured.data?.summary && <p class="g-feature-summary">{featured.data.summary}</p>}
-      <span class="g-feature-cta">Ler o verbete →</span>
+      {featured.data?.summary && <p class="g-feature-summary" data-summary-slug={slugOf(featured)}>{featured.data.summary}</p>}
+      <span class="g-feature-cta" data-i18n="home.featured_cta">Ler o verbete →</span>
     </a>
   )}
 
   <!-- Índice de verbetes -->
   <section class="g-section">
     <div class="g-section-label">
-      <p class="g-kicker">Índice<br />A — Z</p>
+      <p class="g-kicker" data-i18n="home.index_label">Índice<br />A — Z</p>
     </div>
     <div>
-      <h2 class="g-section-title" data-i18n="home.featured_title">Verbetes em Destaque</h2>
+      <h2 class="g-section-title" data-i18n="home.index_title">Índice de Verbetes</h2>
       <div class="g-rows">
         {indexVerbetes.map((verbete, i) => (
           <a class="g-row" href={`${cleanBase}/${slugOf(verbete)}`}>
             <span class="g-row-num">{String(i + 1).padStart(2, '0')}</span>
             <span>
               <span class="g-row-title">{verbete.data?.title || slugOf(verbete)}</span>
-              {verbete.data?.summary && <span class="g-row-desc">{verbete.data.summary}</span>}
+              {verbete.data?.summary && <span class="g-row-desc" data-summary-slug={slugOf(verbete)}>{verbete.data.summary}</span>}
             </span>
             <span class="g-row-count">
               <span class="g-arrow">→</span>
-              {domainCode(verbete.data?.domain || '')} · {domainTitle(verbete.data?.domain || '')}
+              {domainCode(verbete.data?.domain || '')} · <span data-i18n={`domain.${domainCode(verbete.data?.domain || '')}.title`}>{domainTitle(verbete.data?.domain || '')}</span>
             </span>
           </a>
         ))}

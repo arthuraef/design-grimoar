@@ -249,6 +249,153 @@ window.GRIMOAR_I18N = {
       'en': 'Concept being cataloged',
     },
 
+
+    // Template editorial (redesign Work & Co)
+    'home.kicker': {
+      'pt-BR': 'Enciclopédia autônoma · Tratado canônico · MMXXVI',
+      'en': 'Autonomous encyclopedia · Canonical treatise · MMXXVI',
+    },
+    'home.meta_verbetes': {
+      'pt-BR': 'Verbetes catalogados',
+      'en': 'Cataloged verbetes',
+    },
+    'home.meta_domains': {
+      'pt-BR': 'Domínios com conteúdo',
+      'en': 'Domains with content',
+    },
+    'home.meta_terms_code': {
+      'pt-BR': 'PT',
+      'en': 'EN',
+    },
+    'home.meta_terms': {
+      'pt-BR': 'Termos técnicos em English',
+      'en': 'Technical terms kept in English',
+    },
+    'home.chapters_label': {
+      'pt-BR': 'Capítulos<br />01 — 06',
+      'en': 'Chapters<br />01 — 06',
+    },
+    'home.index_label': {
+      'pt-BR': 'Índice<br />A — Z',
+      'en': 'Index<br />A — Z',
+    },
+    'home.index_title': {
+      'pt-BR': 'Índice de Verbetes',
+      'en': 'Verbete Index',
+    },
+    'home.featured_kicker': {
+      'pt-BR': 'Verbete em destaque',
+      'en': 'Featured verbete',
+    },
+    'home.featured_cta': {
+      'pt-BR': 'Ler o verbete →',
+      'en': 'Read the verbete →',
+    },
+    'sidebar.brand_sub': {
+      'pt-BR': 'Tratado canônico · Product Design',
+      'en': 'Canonical treatise · Product Design',
+    },
+    'sidebar.nav_aria': {
+      'pt-BR': 'Domínios do Grimoar',
+      'en': 'Grimoar domains',
+    },
+    'header.breadcrumbs_aria': {
+      'pt-BR': 'Navegação em trilha',
+      'en': 'Breadcrumb navigation',
+    },
+    'header.search_aria': {
+      'pt-BR': 'Abrir busca no Grimoar',
+      'en': 'Open Grimoar search',
+    },
+    'footer.tagline': {
+      'pt-BR': 'Design Grimoar<sup>®</sup> — Tratado canônico de Product Design',
+      'en': 'Design Grimoar<sup>®</sup> — Canonical treatise of Product Design',
+    },
+    'footer.index': {
+      'pt-BR': 'Índice',
+      'en': 'Index',
+    },
+    'doc.kicker_domain': {
+      'pt-BR': 'Domínio',
+      'en': 'Domain',
+    },
+    'doc.summary_label': {
+      'pt-BR': 'Em 30 segundos',
+      'en': 'In 30 seconds',
+    },
+    'doc.nav_aria': {
+      'pt-BR': 'Navegação entre verbetes',
+      'en': 'Navigation between verbetes',
+    },
+    'doc.nav_prev': {
+      'pt-BR': '← Verbete anterior',
+      'en': '← Previous verbete',
+    },
+    'doc.nav_next': {
+      'pt-BR': 'Próximo verbete →',
+      'en': 'Next verbete →',
+    },
+    'doc.nav_back': {
+      'pt-BR': '← Voltar',
+      'en': '← Back',
+    },
+    'doc.nav_back_fwd': {
+      'pt-BR': 'Voltar →',
+      'en': 'Back →',
+    },
+    'doc.nav_index': {
+      'pt-BR': 'Índice do Grimoar',
+      'en': 'Grimoar Index',
+    },
+    'doc.figure_title': {
+      'pt-BR': 'Figura 01 — Tempo de decisão × opções',
+      'en': 'Figure 01 — Decision time × options',
+    },
+    'doc.figure_options_label': {
+      'pt-BR': 'Opções (n)',
+      'en': 'Options (n)',
+    },
+    'doc.figure_one': {
+      'pt-BR': '1 opção',
+      'en': '1 option',
+    },
+    'doc.figure_many': {
+      'pt-BR': '64 opções',
+      'en': '64 options',
+    },
+    'doc.figure_aria': {
+      'pt-BR': 'Curva logarítmica da Lei de Hick: o tempo de decisão cresce rápido nas primeiras opções e desacelera depois.',
+      'en': "Hick's Law logarithmic curve: decision time rises fast with the first options and slows down afterwards.",
+    },
+    'doc.figure_caption': {
+      'pt-BR': 'Arraste para variar o número de opções: sair de 1 para 2 custa muito mais tempo de decisão do que sair de 32 para 64 — é a curva logarítmica de Hick (1952) e Hyman (1953) em ação. Agrupar e revelar progressivamente achata a curva na prática.',
+      'en': 'Drag to vary the number of options: going from 1 to 2 costs far more decision time than going from 32 to 64 — that is the logarithmic curve of Hick (1952) and Hyman (1953) in action. Grouping and progressive disclosure flatten the curve in practice.',
+    },
+    'search.loading': {
+      'pt-BR': 'Pesquisando no cânone...',
+      'en': 'Searching the canon...',
+    },
+    'search.error': {
+      'pt-BR': 'Erro ao consultar o índice do Pagefind.',
+      'en': 'Error querying the Pagefind index.',
+    },
+    'search.no_index': {
+      'pt-BR': 'Índice do Pagefind gerado após o build. Execute <code>npm run build</code>.',
+      'en': 'Pagefind index is generated after the build. Run <code>npm run build</code>.',
+    },
+    'search.no_results_filters': {
+      'pt-BR': 'os filtros selecionados',
+      'en': 'the selected filters',
+    },
+    'search.verbete_fallback': {
+      'pt-BR': 'Verbete',
+      'en': 'Verbete',
+    },
+    'search.canon_fallback': {
+      'pt-BR': 'Cânone',
+      'en': 'Canon',
+    },
+
     // Search Palette
     'search.placeholder': {
       'pt-BR': 'Buscar por verbetes, heurísticas, âncoras, tags... (Cmd + K)',
@@ -302,10 +449,68 @@ window.GRIMOAR_I18N = {
     'Anti-padrões Comuns': 'Common Anti-patterns',
     'Referências Cruzadas': 'Cross References',
     'Fontes': 'Sources',
+    'Heurísticas Recomendadas': 'Recommended Heuristics',
   },
 
   // Traduções acadêmicas curadas dos verbetes existentes
   verbetes: {
+
+    'hicks-law': {
+      summary: 'Cognitive psychology principle establishing that the time required to make a decision increases logarithmically as the number and complexity of available options multiply.',
+      sections: {
+        '1': `<p><em>Hick's Law</em> (formally known as the <em>Hick-Hyman Law</em>) establishes that an individual's decision latency and <em>reaction time</em> are expressed as a logarithmic function of the quantity and complexity of the options presented. Within <em>Interaction Design</em> and <em>User Experience</em> (UX), the principle demonstrates that expanding the number of simultaneous choices in an interface imposes a proportionally greater cognitive processing load, postponing action or resulting in decision paralysis.</p>
+<p>Its classical mathematical formulation is given by:</p>
+<p>$$T = b \\cdot \\log_2(n + 1)$$</p>
+<p>Where $T$ represents the total <em>reaction time</em>, $n$ corresponds to the number of equiprobable stimuli or alternatives, and $b$ is an empirical constant associated with the individual's cognitive processing time.</p>`,
+        '2': `<p>Developed by psychologists William Edmund Hick (1952) and Ray Hyman (1953), <em>Hick's Law</em> correlated Claude Shannon's Information Theory principles with the field of human cognitive processing. The model assumes the brain performs a hierarchical scan based on successive subdivisions of the search space (similar to a <em>binary search</em> algorithm): at each iteration, the set of choices is split in half until the desired alternative is finally selected.</p>
+<p>Due to its logarithmic nature, adding options to small sets generates a disproportionately greater impact on decision effort than adding them to already populous sets (e.g., changing from 1 to 2 options causes a significantly larger latency jump than changing from 10 to 11 options).</p>
+<p>From the perspective of neuropsychology and information architecture:</p>
+<ul>
+<li><strong>Working Memory Limitation:</strong> Human working memory has a restricted dynamic storage capacity. Excess visual elements force temporary retention of multiple alternatives, overloading the central executive system resources.</li>
+<li><strong>Extraneous Cognitive Load:</strong> Presenting misaligned or excessive selections injects visual and cognitive noise (<em>extraneous load</em>), diverting the focus from the user's primary task (<em>germane load</em>).</li>
+<li><strong>Visual Search Strain:</strong> Dense, hierarchy-free menu structures force the transition from pre-attentive processing (automatic and parallel) to attentive processing (serial and deliberate).</li>
+</ul>`,
+        '3': `<h2>Recommended Heuristics</h2>
+<ol>
+<li><strong>Progressive Disclosure:</strong> In high-complexity flows, expose information in stages. Show only essential selectors in the initial state and defer advanced options to subsequent steps.</li>
+<li><strong>Hierarchical Chunking:</strong> Organize option lists into logical categories and subcategories. Converting a flat set of 20 items into 4 main groups of 5 items turns a dense linear search into hierarchical navigation at low cognitive cost.</li>
+<li><strong>Smart Defaults and Highlighting:</strong> Reduce the number of active choices by suggesting recommended alternatives or pre-selecting intelligent <em>defaults</em> (e.g., emphasizing the product plan best suited to most profiles).</li>
+<li><strong>Progressive Onboarding:</strong> Avoid presenting the full set of system features on first access. Isolate the interface to the minimum functional set in the initial moments (as in the <em>Slackbot</em> approach, which hides advanced features until the primary messaging mechanics are mastered).</li>
+<li><strong>Minimalist Interface in Critical Flows:</strong> On <em>high-stakes</em> screens (such as search engine homepages or financial transaction confirmations), eliminate secondary paths to keep $n = 1$.</li>
+</ol>
+<h2>Anti-patterns</h2>
+<ul>
+<li><strong>Choice Paralysis:</strong> Extensive drop-down menus, unprioritized orderings, or hypertrophied footers with dozens of links without visual weight differentiation.</li>
+<li><strong>Over-simplification into Abstraction:</strong> Omitting labels or simplifying elements to the point of ambiguity (<em>mystery meat navigation</em>). Removing textual identifiers under the pretext of minimalism forces the user to guess, raising decision latency.</li>
+<li><strong>Visual Homogeneity of Options:</strong> Presenting multiple action components (<em>Primary</em>, <em>Secondary</em>, <em>Tertiary</em>) with equivalent visual characteristics (same color, size, or prominence), nullifying the decision-making hierarchy.</li>
+</ul>`,
+        '4': `<p>The judicious application of <em>Hick's Law</em> yields measurable optimizations in interface functional performance:</p>
+<table>
+<thead><tr><th>Metric</th><th>Expected Impact</th><th>Mechanism of Action</th></tr></thead>
+<tbody>
+<tr><td><strong>Task Completion Time (TCT)</strong></td><td>Substantial reduction</td><td>Containing options per screen directly reduces the value of $T$ in the logarithmic equation.</td></tr>
+<tr><td><strong>Conversion Rate</strong></td><td>Increase</td><td>Eliminating noise in conversion funnels prevents abandonment caused by <em>decision fatigue</em>.</td></tr>
+<tr><td><strong>Time to First Action (TTFA)</strong></td><td>Expressive reduction</td><td>Visual simplification of the entry screen decreases engagement latency in <em>onboarding</em>.</td></tr>
+<tr><td><strong>Error Rate / Misclicks</strong></td><td>Consistent reduction</td><td>Attenuating choice density minimizes accidental selections from cognitive overload.</td></tr>
+</tbody>
+</table>`,
+        '5': `<h2>Cross References</h2>
+<ul>
+<li>[[CognitiveLoad]] — The foundation on working memory allocation and limits.</li>
+<li>[[ChoiceOverload]] — The behavioral phenomenon resulting from continuous violation of <em>Hick's Law</em>.</li>
+<li>[[ProgressiveDisclosure]] — Primary architectural pattern for managing the number of active options.</li>
+<li>[[FittsLaw]] — Complementary model focused on movement physics and target acquisition in the interface.</li>
+<li>[[DohertyThreshold]] — System response latency standard integrated with human reaction time.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li>Hick, W. E. (1952). <em>On the rate of gain of information</em>. Quarterly Journal of Experimental Psychology, 4(1), 11-26.</li>
+<li>Hyman, R. (1953). <em>Stimulus information as a determinant of reaction time</em>. Journal of Experimental Psychology, 45(3), 188-196.</li>
+<li>Yablonski, J. (2020). <em>Laws of UX: Using Psychology to Design Better Products &amp; Services</em>. O'Reilly Media.</li>
+<li>Shannon, C. E. (1948). <em>A Mathematical Theory of Communication</em>. Bell System Technical Journal, 27(3), 379–423.</li>
+</ul>`,
+      },
+    },
     'fittss-law': {
       summary: 'Predictive model of human movement establishing that the time required to point to and select a target is a logarithmic function of the distance to the target and its size.',
       sections: {
@@ -342,6 +547,18 @@ window.GRIMOAR_I18N = {
 <li><strong>Misclick Rate:</strong> Percentage of clicks landing outside target boundary or onto incorrect adjacent elements.</li>
 <li><strong>Accessibility Compliance (WCAG 2.2):</strong> Meeting success criteria 2.5.5 (Target Size) and 2.5.8 (Target Size Minimum), requiring minimum interactive dimensions (e.g. $24\\times24$ px or $44\\times44$ px).</li>
 </ul>`,
+        '5': `<h3>Cross References</h3>
+<ul>
+<li>[[HicksLaw]] — Defines the impact of the number of options on cognitive decision time, complementing the motor time measurement estimated by Fitts's Law.</li>
+<li>[[CognitiveLoad]] — Fine adjustment effort on high-precision motor targets consumes cognitive processing resources.</li>
+<li>[[LawOfProximity]] — Visual and spatial grouping aligns perceptual proximity with reduced physical trajectory distance.</li>
+</ul>
+<h3>Sources</h3>
+<ul>
+<li>FITTS, Paul M. The information capacity of the human motor system in controlling the amplitude of movement. <em>Journal of Experimental Psychology</em>, v. 47, n. 6, p. 381-391, 1954.</li>
+<li>MACKENZIE, I. Scott. Fitts' law as a research and design model in human-computer interaction. <em>Human-Computer Interaction</em>, v. 7, n. 1, p. 91-139, 1992.</li>
+<li>YABLONSKI, Jon. <em>Laws of UX: Fitts's Law</em>. Available at: https://lawsofux.com/en/fitts-law/.</li>
+</ul>`,
       },
     },
 
@@ -360,6 +577,11 @@ window.GRIMOAR_I18N = {
 <li>Optimization of Time to First Interaction (TTFI) and reduction of perceptual decision latency.</li>
 <li>Minimization of Churn stemming from motor and cognitive frustration.</li>
 </ul>`,
+        '5': `<ul>
+<li>[[Signifier]] — Perceptual signals indicating the presence of affordances.</li>
+<li>[[Cognitive Load]] — Mental overload arising from interfaces with hidden or ambiguous affordances.</li>
+<li>[[Feedback Loop]] — Confirmation that the action permitted by the affordance was effectively registered.</li>
+</ul>`,
       },
     },
 
@@ -375,6 +597,10 @@ window.GRIMOAR_I18N = {
         '4': `<ul>
 <li>Reduction in Drop-off Rate across checkout and onboarding funnels.</li>
 <li>Reduction in Time on Task (ToT) and input error rates.</li>
+</ul>`,
+        '5': `<ul>
+<li>[[Affordance]]</li>
+<li>[[Feedback Loop]]</li>
 </ul>`,
       },
     },
@@ -409,6 +635,18 @@ window.GRIMOAR_I18N = {
 <li><strong>System Usability Scale (SUS):</strong> Increases quantitative usability scores, reflecting lower perceived complexity.</li>
 <li><strong>Post-update Churn Rate:</strong> Mitigates loss of active user retention following major interface updates.</li>
 </ul>`,
+        '5': `<h2>Cross References</h2>
+<ul>
+<li>[[MentalModel]] — Internal cognitive representation developed by the user about how a system works.</li>
+<li>[[AestheticUsabilityEffect]] — Phenomenon in which aesthetically pleasing designs are perceived as easier to use.</li>
+<li>[[ChoiceOverload]] — State of decision paralysis triggered by excess choices or cognitive disorder.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li>NIELSEN, Jakob. <em>Designing Web Usability: The Practice of Simplicity</em>. New Riders Publishing, 2000.</li>
+<li>NIELSEN NORMAN GROUP. <em>Jakob's Law of Internet User Experience</em>. Available at: https://www.nngroup.com/videos/jakobs-law-internet-ux/.</li>
+<li>YABLONSKI, Jon. <em>Laws of UX: Using Psychology to Design Better Products &amp; Services</em>. O'Reilly Media, 2020.</li>
+</ul>`,
       },
     },
 
@@ -436,7 +674,38 @@ window.GRIMOAR_I18N = {
 <li><strong>System Usability Scale (SUS):</strong> Boost in subjective user satisfaction and usability ratings.</li>
 <li><strong>Drop-off Rate:</strong> Mitigation of funnel abandonment through synergistic strategies like the Zeigarnik Effect and staged progression.</li>
 </ul>`,
+        '5': `<ul>
+<li>[[Cognitive Load]]</li>
+<li>[[Hicks Law]]</li>
+<li>[[Fitts Law]]</li>
+<li>[[Millers Law]]</li>
+<li>[[Jakobs Law]]</li>
+</ul>
+<h3>Sources</h3>
+<ul>
+<li>YABLONSKI, Jon. <em>Laws of UX: Using Psychology to Design Better Products &amp; Services</em>. O'Reilly Media, 2020.</li>
+<li>Laws of UX — Available at: https://lawsofux.com/.</li>
+</ul>`,
       },
     },
   },
+
+  // Subdomínios exibidos no kicker do verbete (slug → rótulo por idioma)
+  subdomains: {
+    'teoria-da-informacao-e-decisao': { 'pt-BR': 'Teoria da informação e decisão', 'en': 'Information theory and decision' },
+    '02-carga-cognitiva-e-memoria': { 'pt-BR': '02 Carga cognitiva e memória', 'en': '02 Cognitive load and memory' },
+    'principios-heuristicas': { 'pt-BR': 'Princípios e heurísticas', 'en': 'Principles and heuristics' },
+    '02-affordances-e-signifiers': { 'pt-BR': '02 Affordances e signifiers', 'en': '02 Affordances and signifiers' },
+    'usability-laws': { 'pt-BR': 'Leis de usabilidade', 'en': 'Usability laws' },
+    'ergonomia-e-usabilidade': { 'pt-BR': 'Ergonomia e usabilidade', 'en': 'Ergonomics and usability' },
+    'ergonomia-e-interacao': { 'pt-BR': 'Ergonomia e interação', 'en': 'Ergonomics and interaction' },
+    'ergonomia-interacao': { 'pt-BR': 'Ergonomia e interação', 'en': 'Ergonomics and interaction' },
+    'ergonomia-interativa': { 'pt-BR': 'Ergonomia interativa', 'en': 'Interactive ergonomics' },
+  },
 };
+
+// O cânone publica Fitts's Law sob dois slugs (fitts-law e fittss-law);
+// a tradução curada vale para ambos.
+if (window.GRIMOAR_I18N.verbetes['fittss-law'] && !window.GRIMOAR_I18N.verbetes['fitts-law']) {
+  window.GRIMOAR_I18N.verbetes['fitts-law'] = window.GRIMOAR_I18N.verbetes['fittss-law'];
+}
