@@ -19,6 +19,7 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 
 concurrency:
   group: autonomous-curator
@@ -29,21 +30,6 @@ jobs:
     name: Curadoria & Publicação Autônoma
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
-    services:
-      pgvector:
-        image: pgvector/pgvector:pg16
-        ports:
-          - 5432:5432
-        env:
-          POSTGRES_DB: design_grimoar
-          POSTGRES_USER: grimoar
-          POSTGRES_PASSWORD: grimoar_secure_pass
-        options: >-
-          --health-cmd "pg_isready -U grimoar -d design_grimoar"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     steps:
       - name: Checkout do Repositório
@@ -61,10 +47,12 @@ jobs:
       - name: Instalar Dependências
         run: npm ci
 
-      - name: Inicializar Schema no pgvector
-        env:
-          DATABASE_URL: postgresql://grimoar:grimoar_secure_pass@localhost:5432/design_grimoar
-        run: npm run db:init
+      - name: Cache do modelo de embeddings locais (ONNX)
+        uses: actions/cache@v4
+        with:
+          path: .cache/transformers
+          key: transformers-multilingual-e5-small-v1
+
 
       - name: Registrar HEAD antes da curadoria
         id: head_before
@@ -73,14 +61,10 @@ jobs:
       - name: Executar Autonomous Curator (Batch)
         env:
           CI: 'true'
+          TRANSFORMERS_CACHE_DIR: .cache/transformers
           NODE_ENV: production
-          DATABASE_URL: postgresql://grimoar:grimoar_secure_pass@localhost:5432/design_grimoar
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
           FIRECRAWL_API_URL: ${{ secrets.FIRECRAWL_API_URL || 'https://api.firecrawl.dev' }}
-          EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
-          EMBEDDING_BASE_URL: ${{ secrets.EMBEDDING_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai' }}
-          EMBEDDING_MODEL: ${{ secrets.EMBEDDING_MODEL || 'gemini-embedding-001' }}
-          EMBEDDING_DIMENSIONS: '1536'
           SIMILARITY_THRESHOLD: '0.82'
           LEXICOGRAPHER_API_KEY: ${{ secrets.LEXICOGRAPHER_API_KEY }}
           LEXICOGRAPHER_BASE_URL: ${{ secrets.LEXICOGRAPHER_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai' }}
