@@ -111,7 +111,9 @@ async function runTestSuite() {
   `;
 
   const createRoute = await router.routeContent(novelContent);
-  assert(createRoute.similarity < COSINE_SIMILARITY_THRESHOLD, `Similaridade (${createRoute.similarity.toFixed(4)}) deve ser < ${COSINE_SIMILARITY_THRESHOLD}`);
+  // Embeddings locais e5 têm faixa de similaridade comprimida (~0.78–0.89);
+  // o limiar efetivo de MERGE local é 0.87 (LOCAL_SIMILARITY_THRESHOLD).
+  assert(createRoute.similarity < 0.87, `Similaridade (${createRoute.similarity.toFixed(4)}) deve ser < 0.87 (limiar local calibrado)`);
   assert(createRoute.mode === 'CREATE', 'Deve selecionar modo CREATE quando similaridade < 0.82');
   assert(createRoute.currentVerbete === undefined, 'Modo CREATE não deve carregar verbete atual');
 

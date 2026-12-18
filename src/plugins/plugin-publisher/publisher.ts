@@ -7,6 +7,7 @@ import { toSql } from 'pgvector/pg';
 import { VerbeteFrontmatter, MANDATORY_SECTIONS, extractFrontmatterAndBody, validateVerbete } from '../../schema.js';
 import { SemanticRouter } from '../plugin-ingestor/semantic-router.js';
 import { EmbeddingsCache, CachedSectionEmbedding } from '../../utils/embeddings-cache.js';
+import { embedLocal, LocalVectorStore } from '../../utils/local-embeddings.js';
 
 const execFileAsync = promisify(execFile);
 const { Pool } = pg;
@@ -190,7 +191,24 @@ export class PublisherService {
           continue;
         }
 
-        // Se tiver pool do Postgres, verificar se já está indexado
+        // Fase 4: índice vetorial local versionado no Git (sem pgvector/API)
+        try {
+          const store = new LocalVectorStore();
+          const existing = store.get(frontmatter.slug);
+          const hash = LocalVectorStore.hash(content);
+          if (!existing || existing.contentHash !== hash) {
+            const vector = await embedLocal(`${frontmatter.title}\n${frontmatter.summary}\n${content.slice(0, 3000)}`, 'passage');
+            if (vector) {
+              store.upsert({ slug: frontmatter.slug, title: frontmatter.title, domain: frontmatter.domain, subdomain: frontmatter.subdomain, filePath: file, contentHash: hash, vector });
+              indexedCount++;
+              console.log(`📥 [Publisher - Bootstrap Local]: Vetor local indexado: "${frontmatter.title}" (${frontmatter.slug}).`);
+            }
+          }
+        } catch (localErr: any) {
+          console.warn(`[Publisher - Bootstrap Local]: Aviso: ${localErr.message}`);
+        }
+
+        // Reserva legada: se tiver pool do Postgres, verificar se já está indexado
         if (this.pool) {
           try {
             const checkRes = await this.pool.query(
@@ -217,7 +235,7 @@ export class PublisherService {
       }
     }
 
-    console.log(`✅ [Publisher - Bootstrap]: Finalizado. ${indexedCount} verbetes novos indexados no pgvector.\n`);
+    console.log(`✅ [Publisher - Bootstrap]: Finalizado. ${indexedCount} verbetes novos indexados (vetores locais/pgvector).\n`);
     return indexedCount;
   }
 
@@ -404,7 +422,7 @@ export class PublisherService {
    * Sem mudanças, nenhum commit (vazio) é feito.
    */
   public async persistQueueState(): Promise<{ committed: boolean; pushed: boolean; commitHash?: string }> {
-    const stateFiles = ['taxonomia/.processed-urls.json', 'taxonomia/.failed-urls.json'].filter((rel) =>
+    const stateFiles = ['taxonomia/.processed-urls.json', 'taxonomia/.failed-urls.json', 'taxonomia/.embeddings-local.json', 'taxonomia/fila.json', 'taxonomia/RELATORIO-SAUDE.md', 'taxonomia/.alertas.md'].filter((rel) =>
       fs.existsSync(path.resolve(rel))
     );
     if (stateFiles.length === 0) {
@@ -453,11 +471,21 @@ export class PublisherService {
     filePath: string
   ): Promise<{ vectorUpdated: boolean; chunksIndexed: number }> {
     if (!this.pool) {
-      if (!this.allowFallback) {
-        throw new Error('[Publisher - pgvector]: Conexão com banco de dados indisponível (DATABASE_URL não configurada).');
+      // Fase 4: sem pgvector, indexa no arquivo local versionado no Git.
+      try {
+        const vector = await embedLocal(`${frontmatter.title}\n${frontmatter.summary}\n${markdownContent.slice(0, 3000)}`, 'passage');
+        if (!vector) {
+          console.warn('[Publisher - Vetores Locais]: Modelo local indisponível; verbete publicado sem vetor (trava anti-duplicação segue ativa).');
+          return { vectorUpdated: false, chunksIndexed: 0 };
+        }
+        const store = new LocalVectorStore();
+        store.upsert({ slug: frontmatter.slug, title: frontmatter.title, domain: frontmatter.domain, subdomain: frontmatter.subdomain, filePath, contentHash: LocalVectorStore.hash(markdownContent), vector });
+        console.log('[Publisher - Vetores Locais]: Verbete indexado em taxonomia/.embeddings-local.json.');
+        return { vectorUpdated: true, chunksIndexed: 1 };
+      } catch (err: any) {
+        console.warn(`[Publisher - Vetores Locais]: Falha ao indexar (${err.message}); publicação segue sem vetor.`);
+        return { vectorUpdated: false, chunksIndexed: 0 };
       }
-      console.warn('[Publisher - pgvector]: Banco de dados não conectado. Pulando indexação vetorial no modo de teste.');
-      return { vectorUpdated: false, chunksIndexed: 0 };
     }
 
     try {

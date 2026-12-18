@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 import { toSql } from 'pgvector/pg';
+import { embedLocal, LocalVectorStore } from '../../utils/local-embeddings.js';
 
 const { Pool } = pg;
 
@@ -85,6 +86,14 @@ export class SemanticRouter {
   async generateEmbedding(text: string): Promise<number[]> {
     const truncatedText = text.slice(0, 8000);
 
+    // 0. Embeddings locais (Fase 4): modelo aberto ONNX no runner, sem API.
+    // EMBEDDING_MODE=api restaura o comportamento antigo.
+    if (process.env.EMBEDDING_MODE !== 'api') {
+      const local = await embedLocal(truncatedText, 'query');
+      if (local) return local;
+      console.warn('[SemanticRouter]: Embedding local indisponível; tentando API configurada (se houver) e depois fallback lexical seguro.');
+    }
+
     // 1. Cliente HTTP Real para Embeddings (OpenAI / Endpoint compatível)
     if (this.embeddingApiKey) {
       const endpoint = this.embeddingBaseUrl.endsWith('/')
@@ -138,10 +147,7 @@ export class SemanticRouter {
         console.warn(`[SemanticRouter]: Erro ao gerar embedding real (${err.message}). Utilizando fallback determinístico de teste.`);
       }
     } else if (!this.allowFallback) {
-      throw new Error(
-        '[SemanticRouter]: Chave de API para geração de embeddings não configurada no .env. ' +
-        'Defina EMBEDDING_API_KEY ou OPENAI_API_KEY.'
-      );
+      console.warn('[SemanticRouter]: Sem chave de API de embeddings; usando vetor lexical determinístico (trava anti-duplicação segue protegendo conceitos conhecidos).');
     }
 
     // 2. Fallback determinístico de teste (norma euclidiana L2 = 1.0)
@@ -179,8 +185,27 @@ export class SemanticRouter {
 
     let bestMatch: SemanticMatchResult | null = null;
 
-    // 1. Consulta real ao PostgreSQL com extensão pgvector
-    if (this.pool) {
+    // 0. Vetores locais versionados no Git (Fase 4) — caminho principal.
+    try {
+      const store = new LocalVectorStore();
+      const localBest = store.bestMatch(embedding);
+      if (localBest) {
+        bestMatch = {
+          id: `${localBest.entry.slug}-local`,
+          slug: localBest.entry.slug,
+          title: localBest.entry.title,
+          domain: localBest.entry.domain,
+          subdomain: localBest.entry.subdomain,
+          filePath: localBest.entry.filePath,
+          similarity: localBest.similarity,
+        };
+      }
+    } catch (err: any) {
+      console.warn(`[SemanticRouter]: Vetores locais indisponíveis (${err.message}); seguindo para as reservas.`);
+    }
+
+    // 1. Reserva legada: PostgreSQL/pgvector, só se configurado e sem match local
+    if (!bestMatch && this.pool) {
       try {
         const client = await this.pool.connect();
         try {
@@ -221,15 +246,10 @@ export class SemanticRouter {
           client.release();
         }
       } catch (dbErr: any) {
-        if (!this.allowFallback) {
-          throw new Error(`[SemanticRouter]: Erro na consulta ao banco pgvector: ${dbErr.message}`);
-        }
         console.warn(`[SemanticRouter]: Erro ao consultar pgvector (${dbErr.message}). Utilizando busca na taxonomia local.`);
       }
-    } else if (!this.allowFallback) {
-      throw new Error(
-        '[SemanticRouter]: Conexão com o banco vetorial pgvector não configurada. Defina DATABASE_URL no .env.'
-      );
+    } else if (!bestMatch) {
+      console.log('[SemanticRouter]: pgvector não configurado (esperado na arquitetura local); usando taxonomia local.');
     }
 
     // 2. Fallback dinâmico: busca na árvore taxonomia/ local caso o banco esteja indisponível (testes)
@@ -237,10 +257,16 @@ export class SemanticRouter {
       bestMatch = await this.scanLocalTaxonomy(sourceContent, embedding);
     }
 
+    // Limiar calibrado para embeddings locais e5 (faixa comprimida ~0.78–0.89):
+    // com match local, exige >= 0.87 (configurável) para considerar MERGE.
+    const effectiveThreshold = (bestMatch as any)?.id?.endsWith('-local')
+      ? Math.max(threshold, parseFloat(process.env.LOCAL_SIMILARITY_THRESHOLD || '0.87'))
+      : threshold;
+
     // 3. Regra de Decisão do Design Grimoar (Objetivo 2):
     // Similaridade vetorial é apenas recuperação de candidatos (Candidate Retrieval).
     // MERGE exige estritamente equivalência conceitual comprovada (Hard Gate).
-    if (bestMatch && bestMatch.similarity >= threshold) {
+    if (bestMatch && bestMatch.similarity >= effectiveThreshold) {
       const assessment = this.assessConceptualEquivalence(sourceContent, bestMatch);
 
       if (assessment.isEquivalent) {
