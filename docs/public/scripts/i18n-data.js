@@ -453,12 +453,12 @@ window.GRIMOAR_I18N = {
 
   // Tradução dos cabeçalhos canônicos dos verbetes
   headings: {
-    '1. Definição Canônica': '1. Canonical Definition',
-    '2. Fundamentação Teórica e Cognitiva': '2. Theoretical and Cognitive Foundations',
-    '3. Gramática de Aplicação Prática (Heurísticas e Anti-padrões)': '3. Practical Application Grammar (Heuristics & Anti-patterns)',
-    '3. Diretrizes de Aplicação (Heurísticas)': '3. Application Guidelines (Heuristics)',
-    '4. Métricas e Impacto em Produto': '4. Metrics and Product Impact',
-    '5. Referências Cruzadas (WikiLinks) e Fontes': '5. Cross References (WikiLinks) and Sources',
+    'Definição Canônica': 'Canonical Definition',
+    'Fundamentação Teórica e Cognitiva': 'Theoretical and Cognitive Foundations',
+    'Gramática de Aplicação Prática (Heurísticas e Anti-padrões)': 'Practical Application Grammar (Heuristics & Anti-patterns)',
+    'Diretrizes de Aplicação (Heurísticas)': 'Application Guidelines (Heuristics)',
+    'Métricas e Impacto em Produto': 'Metrics and Product Impact',
+    'Referências Cruzadas (WikiLinks) e Fontes': 'Cross References (WikiLinks) and Sources',
     'Heurísticas de Design': 'Design Heuristics',
     'Diretrizes de Aplicação (Heurísticas)': 'Application Guidelines (Heuristics)',
     'Anti-padrões': 'Anti-patterns',

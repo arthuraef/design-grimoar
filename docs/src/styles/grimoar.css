@@ -493,8 +493,6 @@ a.g-row:hover .g-row-num { color: var(--accent); }
 .notion-content > *:first-child { margin-top: 0; }
 .notion-content h1 {
   margin: 64px 0 20px;
-  padding-top: 28px;
-  border-top: 2px solid var(--line);
   font-size: clamp(30px, 4.4vw, 48px);
   font-weight: 800;
   letter-spacing: -0.035em;
