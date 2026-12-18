@@ -41,7 +41,6 @@ const verbetesOf = (domainId: string) =>
   });
 
 const slugOf = (v: any) => v.data?.slug || v.slug || v.id.replace(/\.md$/, '');
-const domainsWithContent = domains.filter((d) => verbetesOf(d.id).length > 0).length;
 const featured = allVerbetes.find((v) => slugOf(v) === 'hicks-law') || allVerbetes[0];
 const indexVerbetes = [...allVerbetes].sort((a, b) =>
   (a.data?.title || '').localeCompare(b.data?.title || '')
@@ -59,11 +58,6 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
     <span data-i18n="home.manifesto_text">O design não habita a camada decorativa do artefato; constitui a estrutura invisível da cognição humana. O Grimoar existe para destilar o conhecimento disperso da indústria em um cânone rigoroso, ancorado na ciência da percepção e na computação aplicada.</span>
   </p>
 
-  <div class="g-meta-row">
-    <span><span class="g-meta-num">{String(allVerbetes.length).padStart(2, '0')}</span><span data-i18n="home.meta_verbetes">Verbetes catalogados</span></span>
-    <span><span class="g-meta-num">{String(domainsWithContent).padStart(2, '0')}/06</span><span data-i18n="home.meta_domains">Domínios com conteúdo</span></span>
-    <span><span class="g-meta-num" data-i18n="home.meta_terms_code">PT</span><span data-i18n="home.meta_terms">Termos técnicos em English</span></span>
-  </div>
 
   <!-- Busca hero -->
   <div class="notion-hero-search-container" data-body-search>

@@ -90,25 +90,6 @@ a { color: inherit; }
   scrollbar-width: thin;
 }
 
-.notion-brand {
-  display: block;
-  text-decoration: none;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
-  font-size: 26px;
-  text-transform: uppercase;
-}
-.notion-brand sup { font-size: 11px; font-weight: 600; vertical-align: super; }
-.notion-brand small {
-  display: block;
-  margin-top: 10px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 
 .notion-sidebar-search-btn {
   display: flex;
@@ -202,6 +183,21 @@ a { color: inherit; }
 .notion-breadcrumb-link:hover { color: var(--accent); }
 
 .notion-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.g-header-left { display: flex; align-items: center; gap: 28px; min-width: 0; }
+.g-header-logo {
+  display: block;
+  flex-shrink: 0;
+  text-decoration: none;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  font-size: 20px;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.g-header-logo:hover { color: var(--accent); }
+.g-header-logo sup { font-size: 10px; font-weight: 600; vertical-align: super; }
 
 .notion-header-search-btn,
 .notion-theme-toggle,
@@ -304,19 +300,6 @@ a { color: inherit; }
 }
 .g-manifesto a:hover { background: var(--accent); color: #fff; }
 
-.g-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  margin-top: clamp(32px, 5vw, 52px);
-  padding-top: 18px;
-  border-top: 2px solid var(--line);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.g-meta-row .g-meta-num { color: var(--accent); font-family: var(--font-mono); margin-right: 6px; }
 
 /* Busca hero */
 .notion-hero-search-container { margin-top: clamp(36px, 6vw, 64px); }
@@ -332,8 +315,8 @@ a { color: inherit; }
   transition: background 0.15s ease, color 0.15s ease, padding 0.15s ease;
 }
 .notion-hero-search-bar:hover { background: var(--invert-bg); color: var(--invert-ink); padding-left: 16px; padding-right: 16px; }
-.notion-hero-search-left { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
-.notion-hero-search-icon { font-size: 20px; font-weight: 300; }
+.notion-hero-search-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
+.notion-hero-search-icon { font-size: 20px; font-weight: 300; flex-shrink: 0; }
 .notion-hero-search-placeholder {
   font-size: clamp(18px, 2.6vw, 28px);
   font-weight: 650;
@@ -341,6 +324,7 @@ a { color: inherit; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 .notion-hero-search-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .notion-hero-kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid currentColor; padding: 2px 6px; }
@@ -726,32 +710,9 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
 @media (max-width: 960px) {
   .notion-layout { grid-template-columns: minmax(0, 1fr); }
   /* Header mobile em uma linha: logo à esquerda, ícones à direita */
-  .notion-sidebar {
-    position: sticky;
-    top: 0;
-    z-index: 41;
-    height: auto;
-    overflow: visible;
-    border-right: 0;
-    border-bottom: 1px solid var(--line-soft);
-    background: var(--bg);
-    padding: 14px var(--gutter);
-    gap: 0;
-  }
-  .notion-brand { font-size: 20px; }
-  .notion-brand small { display: none; }
-  .notion-sidebar-search-btn { display: none; }
-  .notion-sidebar-nav { display: none; }
-  .notion-header-bar {
-    position: fixed;
-    top: 11px;
-    right: var(--gutter);
-    z-index: 42;
-    padding: 0;
-    border-bottom: 0;
-    background: none;
-    backdrop-filter: none;
-  }
+  .notion-sidebar { display: none; }
+  .notion-header-bar { padding: 10px var(--gutter); }
+  .g-header-logo { font-size: 19px; }
   .notion-header-actions { gap: 6px; }
   .notion-header-search-btn,
   .notion-theme-toggle,
@@ -784,12 +745,10 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
   .g-doc-nav { grid-template-columns: 1fr; }
   .g-doc-nav a.g-nav-next { text-align: left; }
   .notion-breadcrumbs { display: none; }
-  .notion-header-bar { justify-content: flex-end; }
 }
 
 @media (max-width: 520px) {
   body { font-size: 16px; }
-  .notion-hero-search-placeholder { white-space: normal; }
   .notion-header-search-btn .notion-kbd { display: none; }
   .g-feature { padding: 26px 22px; }
   .notion-content table { display: block; overflow-x: auto; }

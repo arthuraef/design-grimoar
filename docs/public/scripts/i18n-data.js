@@ -4,6 +4,10 @@
 window.GRIMOAR_I18N = {
   ui: {
     // Header & Global
+    'header.logo_aria': {
+      'pt-BR': 'Design Grimoar — Início',
+      'en': 'Design Grimoar — Home',
+    },
     'header.search': {
       'pt-BR': 'Buscar',
       'en': 'Search',
@@ -254,22 +258,6 @@ window.GRIMOAR_I18N = {
     'home.kicker': {
       'pt-BR': 'Tratado canônico · MMXXVI',
       'en': 'Canonical treatise · MMXXVI',
-    },
-    'home.meta_verbetes': {
-      'pt-BR': 'Verbetes catalogados',
-      'en': 'Cataloged verbetes',
-    },
-    'home.meta_domains': {
-      'pt-BR': 'Domínios com conteúdo',
-      'en': 'Domains with content',
-    },
-    'home.meta_terms_code': {
-      'pt-BR': 'PT',
-      'en': 'EN',
-    },
-    'home.meta_terms': {
-      'pt-BR': 'Termos técnicos em English',
-      'en': 'Technical terms kept in English',
     },
     'home.chapters_label': {
       'pt-BR': 'Capítulos<br />01 — 06',

@@ -68,6 +68,8 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       <div class="notion-stage">
         
         <header class="notion-header-bar">
+          <div class="g-header-left">
+          <a href={`${cleanBase}/`} class="g-header-logo" aria-label="Design Grimoar — Início" data-i18n-aria="header.logo_aria">Design<br />Grimoar<sup>®</sup></a>
           {breadcrumbs.length > 0 && (
           <nav class="notion-breadcrumbs" aria-label="Navegação em trilha" data-i18n-aria="header.breadcrumbs_aria">
             {breadcrumbs.map((crumb, idx) => (
@@ -84,6 +86,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
             ))}
           </nav>
           )}
+          </div>
 
           <div class="notion-header-actions">
             <!-- Botão de Busca no Header: visível apenas quando o campo de busca do corpo estiver escondido pelo scroll -->
