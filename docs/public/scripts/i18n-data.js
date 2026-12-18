@@ -409,6 +409,18 @@ window.GRIMOAR_I18N = {
       'pt-BR': 'Filtros:',
       'en': 'Filters:',
     },
+    'search.filters_button': {
+      'pt-BR': 'Filtros',
+      'en': 'Filters',
+    },
+    'search.close_aria': {
+      'pt-BR': 'Fechar busca',
+      'en': 'Close search',
+    },
+    'search.placeholder_mobile': {
+      'pt-BR': 'Buscar por verbetes, heurísticas, âncoras, tags...',
+      'en': 'Search verbetes, heuristics, anchors, tags...',
+    },
     'search.filter_all': {
       'pt-BR': 'Todos',
       'en': 'All',

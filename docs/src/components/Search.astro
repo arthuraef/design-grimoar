@@ -24,7 +24,12 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
         autocomplete="off"
         spellcheck="false"
       />
-      <kbd class="notion-kbd" id="notion-search-close-kbd">Esc</kbd>
+      <kbd class="notion-kbd notion-search-esc-kbd" id="notion-search-close-kbd">Esc</kbd>
+      <!-- Mobile: link vermelho de filtros no lugar do Esc + fechar -->
+      <button type="button" class="notion-search-filters-btn" id="notion-search-filters-btn" aria-expanded="false" aria-controls="notion-search-facets">
+        <span data-i18n="search.filters_button">Filtros</span><span class="notion-search-filters-badge" id="notion-search-filters-badge" hidden>0</span>
+      </button>
+      <button type="button" class="notion-search-close-btn" id="notion-search-close-btn" aria-label="Fechar busca" data-i18n-aria="search.close_aria">×</button>
     </div>
 
     <!-- Barra de Filtros Facetados (Categoria & Tags) -->
@@ -67,6 +72,43 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
     const input = document.getElementById('notion-search-input');
     const resultsContainer = document.getElementById('notion-search-results');
     const facetsContainer = document.getElementById('notion-search-facets');
+    const dialog = backdrop?.querySelector('.notion-search-dialog');
+    const filtersBtn = document.getElementById('notion-search-filters-btn');
+    const filtersBadge = document.getElementById('notion-search-filters-badge');
+    const closeBtn = document.getElementById('notion-search-close-btn');
+    const mobileQuery = window.matchMedia('(max-width: 960px)');
+
+    // Placeholder sem dica de teclado no mobile
+    function applyPlaceholder() {
+      if (!input) return;
+      input.placeholder = mobileQuery.matches
+        ? t('search.placeholder_mobile', 'Buscar por verbetes, heurísticas, âncoras, tags...')
+        : t('search.placeholder', 'Buscar por verbetes, heurísticas, âncoras, tags... (Cmd + K)');
+    }
+
+    // Tag com o número de filtros ativos no botão mobile
+    function updateFiltersBadge() {
+      const count = (activeCategory ? 1 : 0) + (activeTag ? 1 : 0);
+      if (filtersBadge) {
+        filtersBadge.textContent = String(count);
+        filtersBadge.hidden = count === 0;
+      }
+      if (filtersBtn) {
+        filtersBtn.setAttribute('aria-label', count > 0
+          ? t('search.filters_button', 'Filtros') + ' (' + count + ')'
+          : t('search.filters_button', 'Filtros'));
+      }
+    }
+
+    filtersBtn?.addEventListener('click', () => {
+      const open = dialog?.classList.toggle('filters-open');
+      filtersBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    closeBtn?.addEventListener('click', () => closeSearch());
+    mobileQuery.addEventListener?.('change', applyPlaceholder);
+    new MutationObserver(() => setTimeout(applyPlaceholder, 0))
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
+    applyPlaceholder();
 
     // Inicialização assíncrona do Pagefind
     async function loadPagefind() {
@@ -173,6 +215,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
         }
       }
 
+      updateFiltersBadge();
       executeSearch(input.value.trim());
     }
 
@@ -182,6 +225,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       activeTag = null;
       facetsContainer.querySelectorAll('.notion-facet-pill').forEach(b => b.classList.remove('active'));
       facetsContainer.querySelector('[data-filter-type="all"]')?.classList.add('active');
+      updateFiltersBadge();
       executeSearch(input.value.trim());
     });
 
@@ -190,6 +234,9 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       if (!backdrop) return;
       backdrop.classList.add('open');
       backdrop.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      applyPlaceholder();
+      updateFiltersBadge();
       if (typeof initialQuery === 'string' && input) {
         input.value = initialQuery;
       }
@@ -205,6 +252,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       if (!backdrop) return;
       backdrop.classList.remove('open');
       backdrop.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
       selectedIndex = -1;
     }
 

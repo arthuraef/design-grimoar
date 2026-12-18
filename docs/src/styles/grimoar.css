@@ -707,6 +707,8 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
   font-size: 11.5px; color: var(--muted);
 }
 .notion-search-shortcuts { display: flex; gap: 16px; flex-wrap: wrap; }
+/* Botões exclusivos do mobile (filtros + fechar): escondidos no desktop */
+.notion-search-filters-btn, .notion-search-close-btn { display: none; }
 
 /* ---------- Responsivo ---------- */
 
@@ -748,6 +750,62 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
   .g-doc-nav { grid-template-columns: 1fr; }
   .g-doc-nav a.g-nav-next { text-align: left; }
   .notion-breadcrumbs { display: none; }
+
+  /* Atalhos de teclado não aparecem no mobile */
+  .notion-hero-kbd,
+  .notion-search-esc-kbd,
+  .notion-search-footer { display: none; }
+
+  /* Busca em tela cheia no mobile */
+  .notion-search-backdrop {
+    padding: 0;
+    background: var(--bg);
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .notion-search-dialog {
+    max-width: none;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .notion-search-input-wrapper { padding: 14px 16px; gap: 10px; }
+  .notion-search-results { flex: 1; min-height: 0; }
+
+  /* Link vermelho de filtros (no lugar do Esc) + botão fechar */
+  .notion-search-filters-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 0 4px;
+    background: none; border: 0; cursor: pointer;
+    color: var(--accent); font: inherit;
+    font-size: 14px; font-weight: 700;
+    text-decoration: underline; text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+  .notion-search-filters-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent); color: #fff;
+    font-size: 11px; font-weight: 800; line-height: 1;
+    text-decoration: none;
+  }
+  .notion-search-filters-badge[hidden] { display: none; }
+  .notion-search-close-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; flex: none;
+    background: none; border: 0; cursor: pointer;
+    color: var(--ink); font: inherit; font-size: 26px; line-height: 1;
+  }
+
+  /* Filtros escondidos atrás do botão; painel abre abaixo da barra */
+  .notion-search-facets { display: none; }
+  .notion-search-dialog.filters-open .notion-search-facets { display: flex; }
+  .notion-facet-pill { min-height: 40px; padding: 8px 14px; }
 }
 
 @media (max-width: 520px) {
