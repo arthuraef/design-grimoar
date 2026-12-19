@@ -19,7 +19,8 @@
     "https://lawsofux.com/von-restorff-effect/",
     "https://en.wikipedia.org/wiki/Von_Restorff_effect",
     "https://lawsofux.com/aesthetic-usability-effect/",
-    "https://www.nngroup.com/articles/aesthetic-usability-effect/"
+    "https://www.nngroup.com/articles/aesthetic-usability-effect/",
+    "https://developer.apple.com/design/human-interface-guidelines/feedback"
   ],
   "history": [
     {
@@ -161,6 +162,13 @@
       "title": "Aesthetic-Usability Effect",
       "sourceId": "existing-file",
       "processedAt": "2026-11-06T00:00:00Z"
+    },
+    {
+      "url": "https://developer.apple.com/design/human-interface-guidelines/feedback",
+      "slug": "system-feedback",
+      "title": "System Feedback",
+      "sourceId": "apple-hig",
+      "processedAt": "2026-12-19T01:44:13.086Z"
     }
   ]
 }

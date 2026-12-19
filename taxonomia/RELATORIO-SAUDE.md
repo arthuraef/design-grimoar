@@ -1,8 +1,8 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-18T22:28:16.265Z pela rodada do curador.
+Gerado em 2026-12-19T01:44:13.088Z pela rodada do curador.
 
-Verbetes únicos publicados: **13**
+Verbetes únicos publicados: **14**
 
 ## Fila editorial por domínio
 
@@ -25,4 +25,4 @@ Erros: [Frontmatter.academic_anchors] Required
 
 ## Última rodada
 
-- ✅ Aesthetic-Usability Effect (https://lawsofux.com/aesthetic-usability-effect/)
+- ✅ Feedback & Haptics (https://developer.apple.com/design/human-interface-guidelines/feedback)
