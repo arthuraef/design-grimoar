@@ -18,18 +18,18 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
       <input
         type="search"
         id="notion-search-input"
-        class="notion-search-input"
+        class="ds-input notion-search-input"
         placeholder="Buscar por verbetes, heurísticas, âncoras, tags... (Cmd + K)"
         data-i18n-placeholder="search.placeholder"
         autocomplete="off"
         spellcheck="false"
       />
-      <kbd class="notion-kbd notion-search-esc-kbd" id="notion-search-close-kbd">Esc</kbd>
+      <kbd class="ds-kbd notion-kbd notion-search-esc-kbd" id="notion-search-close-kbd">Esc</kbd>
       <!-- Mobile: link vermelho de filtros no lugar do Esc + fechar -->
-      <button type="button" class="notion-search-filters-btn" id="notion-search-filters-btn" aria-expanded="false" aria-controls="notion-search-facets">
+      <button type="button" class="ds-button ds-button--ghost ds-button--sm notion-search-filters-btn" id="notion-search-filters-btn" aria-expanded="false" aria-controls="notion-search-facets">
         <span data-i18n="search.filters_button">Filtros</span><span class="notion-search-filters-badge" id="notion-search-filters-badge" hidden>0</span>
       </button>
-      <button type="button" class="notion-search-close-btn" id="notion-search-close-btn" aria-label="Fechar busca" data-i18n-aria="search.close_aria">×</button>
+      <button type="button" class="ds-icon-button notion-search-close-btn" id="notion-search-close-btn" aria-label="Fechar busca" data-i18n-aria="search.close_aria">×</button>
     </div>
 
     <!-- Barra de Filtros Facetados (Categoria & Tags) -->

@@ -3,6 +3,11 @@ import Sidebar from '../components/Sidebar.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import LanguageToggle from '../components/LanguageToggle.astro';
 import Search from '../components/Search.astro';
+// Cerne DS (dependência local file: até o repositório público existir;
+// depois: github:arthuraef/cerne). Tokens primeiro, componentes depois,
+// tema do Grimoar por último em grimoar.css sobrescrevendo --ds-*.
+import 'cerne/tokens.css';
+import 'cerne/cerne.css';
 import '../styles/grimoar.css';
 
 interface Props {
@@ -24,7 +29,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
 ---
 
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-brand="cerne" data-mode="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -43,6 +48,7 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
           const storedTheme = localStorage.getItem('grimoar-theme');
           const preferredTheme = storedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
           document.documentElement.setAttribute('data-theme', preferredTheme);
+          document.documentElement.setAttribute('data-mode', preferredTheme);
 
           const storedLang = localStorage.getItem('grimoar-lang');
           const navLang = (navigator.language || '').toLowerCase();
@@ -92,14 +98,14 @@ const cleanBase = base ? base.replace(/\/$/, '') : '';
             <!-- Botão de Busca no Header: visível apenas quando o campo de busca do corpo estiver escondido pelo scroll -->
             <button
               type="button"
-              class="notion-header-search-btn"
+              class="ds-button ds-button--ghost notion-header-search-btn"
               id="header-search-trigger"
               aria-label="Abrir busca no Grimoar"
               data-i18n-aria="header.search_aria"
             >
               <svg class="g-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
               <span class="g-btn-text" data-i18n="header.search">Buscar</span>
-              <kbd class="notion-kbd">⌘K</kbd>
+              <kbd class="ds-kbd notion-kbd">⌘K</kbd>
             </button>
             <LanguageToggle />
             <ThemeToggle />

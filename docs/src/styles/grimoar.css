@@ -39,6 +39,82 @@ html[data-theme='dark'] {
   --invert-ink: #0a0a0a;
 }
 
+
+/* ---------- Tema Grimoar sobre o Cerne DS ----------
+   O layout importa themes.css + cerne.css do pacote cerne e marca
+   data-brand="cerne" (base de tokens). Aqui o Grimoar sobrescreve os
+   tokens semânticos e os de componente usados, preservando a linguagem
+   preto/branco/vermelho e as fontes Archivo/Newsreader/JetBrains Mono.
+   Raio zero: o Grimoar é editorial e quadrado. */
+html[data-brand='cerne'][data-mode] {
+  --ds-font-family-display: var(--font-sans);
+  --ds-font-family-ui: var(--font-sans);
+  --ds-font-family-base: var(--font-sans);
+  --ds-font-family-mono: var(--font-mono);
+  --ds-radius-control: 0px;
+  --ds-radius-pill: 0px;
+  --ds-color-surface-default: var(--bg);
+  --ds-color-surface-raised: var(--bg);
+  --ds-color-surface-inverse: var(--invert-bg);
+  --ds-color-text-primary: var(--ink);
+  --ds-color-text-secondary: var(--muted);
+  --ds-color-text-inverse: var(--invert-ink);
+  --ds-color-action-primary-background: var(--ink);
+  --ds-color-action-primary-background-hover: var(--accent);
+  --ds-color-action-primary-text: var(--bg);
+  --ds-color-action-secondary-background: transparent;
+  --ds-color-action-secondary-text: var(--ink);
+  --ds-color-action-secondary-border: var(--line);
+  --ds-color-action-ghost-text: var(--ink);
+  --ds-color-action-danger-background: var(--accent);
+  --ds-color-action-danger-background-hover: var(--ink);
+  --ds-color-action-danger-text: #ffffff;
+  --ds-color-focus-ring: var(--accent);
+  --ds-color-border-default: var(--line-soft);
+  --ds-color-border-strong: var(--line);
+  --ds-component-button-radius: 0px;
+  --ds-component-button-primary-background: var(--ink);
+  --ds-component-button-primary-background-hover: var(--accent);
+  --ds-component-button-primary-text: var(--bg);
+  --ds-component-button-secondary-background: transparent;
+  --ds-component-button-secondary-border: var(--line);
+  --ds-component-button-secondary-text: var(--ink);
+  --ds-component-button-ghost-text: var(--ink);
+  --ds-component-button-danger-background: var(--accent);
+  --ds-component-button-danger-background-hover: var(--ink);
+  --ds-component-button-danger-text: #ffffff;
+  --ds-component-icon-button-radius: 0px;
+  --ds-component-icon-button-border: var(--line-soft);
+  --ds-component-icon-button-text: var(--ink);
+  --ds-component-icon-button-hover-background: var(--surface);
+  --ds-component-icon-button-pressed-background: var(--ink);
+  --ds-component-icon-button-pressed-text: var(--bg);
+  --ds-component-input-radius: 0px;
+  --ds-component-input-background: var(--bg);
+  --ds-component-input-border: var(--line-soft);
+  --ds-component-input-border-error: var(--accent);
+  --ds-component-input-text: var(--ink);
+  --ds-component-input-label: var(--ink);
+  --ds-component-input-help: var(--muted);
+  --ds-component-input-error-text: var(--accent);
+  --ds-component-search-field-radius: 0px;
+  --ds-component-search-field-background: var(--bg);
+  --ds-component-search-field-border: var(--line);
+  --ds-component-search-field-text: var(--ink);
+  --ds-component-search-field-icon: var(--muted);
+  --ds-component-search-field-hint: var(--muted);
+  --ds-component-kbd-radius: 0px;
+  --ds-component-kbd-background: transparent;
+  --ds-component-kbd-border: currentColor;
+  --ds-component-kbd-text: inherit;
+}
+/* Componentes ds-* nos controles existentes sem mudar a métrica atual */
+.notion-header-search-btn.ds-button,
+.notion-language-toggle.ds-button { min-height: 0; }
+.notion-sidebar-search-btn.ds-button { min-height: 0; justify-content: flex-start; }
+.notion-theme-toggle.ds-icon-button { width: auto; height: auto; }
+.notion-search-input.ds-input { border: 0; background: transparent; }
+
 * { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
