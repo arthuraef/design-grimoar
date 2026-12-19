@@ -1,8 +1,8 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-19T21:07:11.292Z pela rodada do curador.
+Gerado em 2026-12-19T23:59:14.421Z pela rodada do curador.
 
-Verbetes únicos publicados: **15**
+Verbetes únicos publicados: **16**
 
 ## Fila editorial por domínio
 
