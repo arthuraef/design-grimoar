@@ -1,8 +1,8 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-19T07:47:22.907Z pela rodada do curador.
+Gerado em 2026-12-19T12:06:12.726Z pela rodada do curador.
 
-Verbetes únicos publicados: **14**
+Verbetes únicos publicados: **15**
 
 ## Fila editorial por domínio
 
@@ -26,3 +26,4 @@ Erros: [Frontmatter.academic_anchors] Required
 ## Última rodada
 
 - ✅ Feedback & Haptics (https://developer.apple.com/design/human-interface-guidelines/feedback)
+- ✅ Design Tokens Architecture (https://m3.material.io/foundations/design-tokens/overview)

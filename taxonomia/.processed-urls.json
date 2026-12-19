@@ -20,7 +20,8 @@
     "https://en.wikipedia.org/wiki/Von_Restorff_effect",
     "https://lawsofux.com/aesthetic-usability-effect/",
     "https://www.nngroup.com/articles/aesthetic-usability-effect/",
-    "https://developer.apple.com/design/human-interface-guidelines/feedback"
+    "https://developer.apple.com/design/human-interface-guidelines/feedback",
+    "https://m3.material.io/foundations/design-tokens/overview"
   ],
   "history": [
     {
@@ -169,6 +170,13 @@
       "title": "System Feedback",
       "sourceId": "apple-hig",
       "processedAt": "2026-12-19T01:44:13.086Z"
+    },
+    {
+      "url": "https://m3.material.io/foundations/design-tokens/overview",
+      "slug": "design-tokens",
+      "title": "Design Tokens",
+      "sourceId": "material-design",
+      "processedAt": "2026-12-19T12:06:12.722Z"
     }
   ]
 }
