@@ -29,6 +29,20 @@
           "timestamp": "2026-12-18T16:36:48.553Z"
         }
       ]
+    },
+    "https://developer.apple.com/design/human-interface-guidelines/feedback#feedback & haptics": {
+      "url": "https://developer.apple.com/design/human-interface-guidelines/feedback#Feedback & Haptics",
+      "sourceId": "apple-hig",
+      "attempts": 1,
+      "quarantined": false,
+      "lastError": "[Lexicógrafo API Error HTTP 503 via lexicographer-principal/gemini-3.5-flash]: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]",
+      "history": [
+        {
+          "attempt": 1,
+          "error": "[Lexicógrafo API Error HTTP 503 via lexicographer-principal/gemini-3.5-flash]: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]",
+          "timestamp": "2026-12-20T23:14:33.725Z"
+        }
+      ]
     }
   }
 }
