@@ -254,6 +254,19 @@ export const I18N_DATA = {
       'pt-BR': 'Síntese Conceitual:',
       'en': 'Conceptual Synthesis:',
     },
+    'doc.domain_index_title': {
+      'pt-BR': 'Neste domínio',
+      'en': 'In this domain',
+    },
+    'doc.domain_of': {
+      'pt-BR': 'de',
+      'en': 'of',
+    },
+    'doc.nav_prev': { 'pt-BR': '← Verbete anterior', 'en': '← Previous entry' },
+    'doc.nav_next': { 'pt-BR': 'Próximo verbete →', 'en': 'Next entry →' },
+    'doc.nav_back': { 'pt-BR': '← Voltar', 'en': '← Back' },
+    'doc.nav_back_fwd': { 'pt-BR': 'Voltar →', 'en': 'Back →' },
+    'doc.nav_index': { 'pt-BR': 'Índice do Grimoar', 'en': 'Grimoar index' },
     'doc.backlinks_title': {
       'pt-BR': 'Mencionado em ({count})',
       'en': 'Mentioned in ({count})',

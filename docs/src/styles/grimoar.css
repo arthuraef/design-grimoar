@@ -672,6 +672,16 @@ a.notion-wikilink:hover { background: var(--accent); color: #fff; }
 .notion-backlink-item-domain { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .notion-backlink-item:hover .notion-backlink-item-domain { color: inherit; opacity: 0.75; }
 
+/* Índice do domínio: todos os verbetes em ordem, atual marcado */
+.g-domain-index { margin-top: clamp(48px, 7vw, 80px); border-top: 2px solid var(--line); padding-top: 24px; }
+.g-domain-index-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; }
+.g-domain-index-pos { color: var(--muted); letter-spacing: 0.14em; }
+.g-domain-index-list { margin: 16px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 32px; }
+.g-domain-index-list li { border-bottom: 1px solid var(--line-soft); }
+.g-domain-index-list a, .g-domain-index-current { display: flex; gap: 12px; align-items: baseline; padding: 12px 4px; text-decoration: none; font-weight: 650; }
+.g-domain-index-list a:hover { color: var(--accent); }
+.g-domain-index-current { color: var(--accent); }
+
 .g-doc-nav {
   display: grid;
   grid-template-columns: 1fr 1fr;

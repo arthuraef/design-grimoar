@@ -36,22 +36,27 @@ const currentSlug = frontmatter.slug || doc.id.replace(/\.md$/, '');
 const titleSlug = slugify(title);
 const aliasSlugs = (frontmatter.aliases || []).map((a: string) => slugify(a));
 
-// Navegação anterior/próximo sobre o índice único de títulos
-const seenTitles = new Set<string>();
-const indexDocs = (allDocs as any[])
-  .filter((d) => {
-    const key = (d.data.title || d.id).toLowerCase();
-    if (seenTitles.has(key)) return false;
-    seenTitles.add(key);
-    return true;
-  })
-  .sort((a, b) => (a.data.title || '').localeCompare(b.data.title || ''));
-const currentIdx = indexDocs.findIndex(
-  (d) => (d.data.title || '').toLowerCase() === title.toLowerCase()
-);
-const prevDoc = currentIdx > 0 ? indexDocs[currentIdx - 1] : null;
-const nextDoc = currentIdx >= 0 && currentIdx < indexDocs.length - 1 ? indexDocs[currentIdx + 1] : null;
+// Navegação padronizada DENTRO do domínio do verbete, em ordem alfabética
+// estável por título. Duplicatas (mesmo título, ex.: System Feedback,
+// Fitts's Law) entram uma única vez: vence a página atual; senão, o slug
+// mais curto (canônico sem sufixo) — determinístico, nunca quebra a ordem.
 const slugOf = (d: any) => d.data.slug || d.id.replace(/\.md$/, '');
+const currentDomain = frontmatter.domain || '';
+const byTitle = new Map<string, any>();
+for (const d of allDocs as any[]) {
+  if ((d.data.domain || '') !== currentDomain) continue;
+  const key = slugify(d.data.title || d.id);
+  const existing = byTitle.get(key);
+  if (!existing) { byTitle.set(key, d); continue; }
+  if (slugOf(d) === currentSlug) byTitle.set(key, d);
+  else if (slugOf(existing) !== currentSlug && slugOf(d).length < slugOf(existing).length) byTitle.set(key, d);
+}
+const domainDocs = [...byTitle.values()].sort((a, b) =>
+  (a.data.title || '').localeCompare(b.data.title || '', 'pt-BR')
+);
+const currentIdx = domainDocs.findIndex((d) => slugify(d.data.title || '') === titleSlug);
+const prevDoc = currentIdx > 0 ? domainDocs[currentIdx - 1] : null;
+const nextDoc = currentIdx >= 0 && currentIdx < domainDocs.length - 1 ? domainDocs[currentIdx + 1] : null;
 
 // Anti-redundância no rodapé: a navegação anterior/próximo é estrutural e
 // fica; nenhum verbete já oferecido nela se repete nas listas de saída
@@ -231,6 +236,26 @@ const breadcrumbs = [
           ))}
         </div>
       </div>
+    )}
+
+    {domainDocs.length > 1 && (
+      <section class="g-domain-index" data-pagefind-ignore aria-label={`Verbetes de ${domainInfo.name}`}>
+        <p class="g-domain-index-head">
+          <span data-i18n="doc.domain_index_title">Neste domínio</span>
+          <span class="g-domain-index-pos">{currentIdx + 1} <span data-i18n="doc.domain_of">de</span> {domainDocs.length} · <span data-i18n={`domain.${domainInfo.code}.title`}>{domainInfo.name}</span></span>
+        </p>
+        <ol class="g-domain-index-list">
+          {domainDocs.map((d, i) => (
+            <li>
+              {i === currentIdx ? (
+                <span aria-current="page" class="g-domain-index-current">{d.data.title}</span>
+              ) : (
+                <a href={`${cleanBase}/${slugOf(d)}`}>{d.data.title}</a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
     )}
 
     <nav class="g-doc-nav" aria-label="Navegação entre verbetes" data-i18n-aria="doc.nav_aria" data-pagefind-ignore>
