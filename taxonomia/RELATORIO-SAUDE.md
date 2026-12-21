@@ -1,6 +1,6 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-20T23:14:33.728Z pela rodada do curador.
+Gerado em 2026-12-21T02:22:30.402Z pela rodada do curador.
 
 Verbetes únicos publicados: **16**
 
@@ -29,11 +29,4 @@ Erros: [Frontmatter.academic_anchors] Required
 
 ## Última rodada
 
-- ❌ Feedback & Haptics (https://developer.apple.com/design/human-interface-guidelines/feedback): [Lexicógrafo API Error HTTP 503 via lexicographer-principal/gemini-3.5-flash]: [{
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
-    "status": "UNAVAILABLE"
-  }
-}
-]
+- ✅ Feedback & Haptics (https://developer.apple.com/design/human-interface-guidelines/feedback)
