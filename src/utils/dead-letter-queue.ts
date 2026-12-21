@@ -28,6 +28,12 @@ export interface DeadLetterQueueState {
  * Se uma URL falhar ou for rejeitada em 2 execuções distintas,
  * é colocada em quarentena permanente em taxonomia/.failed-urls.json.
  */
+/** Falha transitória de infraestrutura (provedor fora do ar, cota, rede):
+ *  não é defeito da URL/candidato e não pode contar para quarentena. */
+export function isTransientInfraError(error: string): boolean {
+  return /HTTP (408|429|500|502|503|504)\b|UNAVAILABLE|high demand|rate limit|quota|timeout|ETIMEDOUT|ECONNRESET|fetch failed/i.test(error);
+}
+
 export class DeadLetterQueue {
   private filePath: string;
   private state: DeadLetterQueueState;
@@ -85,8 +91,9 @@ export class DeadLetterQueue {
     const key = this.normalizeUrl(url);
     const existing = this.state.failedUrls[key];
 
-    const attempts = existing ? existing.attempts + 1 : 1;
-    const quarantined = attempts >= 2;
+    const transient = isTransientInfraError(error);
+    const attempts = transient ? (existing?.attempts ?? 0) : (existing ? existing.attempts + 1 : 1);
+    const quarantined = !transient && attempts >= 2;
     const now = new Date().toISOString();
 
     const history: FailedAttemptRecord[] = existing ? [...existing.history] : [];
@@ -106,7 +113,9 @@ export class DeadLetterQueue {
       history,
     };
 
-    if (quarantined) {
+    if (transient) {
+      console.warn(`⚠️ [Dead Letter Queue]: Falha transitória de infraestrutura para "${url}" — não conta para quarentena: ${error.slice(0, 160)}`);
+    } else if (quarantined) {
       console.warn(
         `🚨 [Dead Letter Queue]: A URL "${url}" atingiu ${attempts} falhas. ` +
         `Quarentena permanente ativada em taxonomia/.failed-urls.json para evitar consumo indevido de tokens.`
@@ -124,7 +133,12 @@ export class DeadLetterQueue {
    */
   public isQuarantined(url: string): boolean {
     const key = this.normalizeUrl(url);
-    return Boolean(this.state.failedUrls[key]?.quarantined);
+    const record = this.state.failedUrls[key];
+    if (!record?.quarantined) return false;
+    // Registros antigos quarentenados só por falhas transitórias de
+    // infraestrutura (ex.: Gemini 503) voltam à fila.
+    const nonTransient = record.history.filter((h) => !isTransientInfraError(h.error)).length;
+    return nonTransient >= 2;
   }
 
   public getQuarantinedUrls(): string[] {

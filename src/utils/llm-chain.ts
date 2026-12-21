@@ -56,8 +56,14 @@ export function buildProviderChain(
       model: env[`${role}_FALLBACK_MODEL`] || primary.model,
     });
   }
-  // Modelo reserva no mesmo provedor principal (ex.: variante estável)
-  const fbModel = env[`${role}_FALLBACK_MODEL_SAME_PROVIDER`];
+  // Modelo reserva no mesmo provedor principal (ex.: variante estável).
+  // Sem configuração explícita, a família Gemini flash alterna entre
+  // flash e flash-lite: um 503 de alta demanda num modelo não derruba
+  // a rodada inteira (incidente 20-21/12/2026).
+  const fbModel = env[`${role}_FALLBACK_MODEL_SAME_PROVIDER`] ||
+    (primary.model === 'gemini-3.5-flash' ? 'gemini-3.5-flash-lite'
+      : primary.model === 'gemini-3.5-flash-lite' ? 'gemini-3.5-flash'
+      : undefined);
   if (primary.apiKey && fbModel && fbModel !== primary.model) {
     chain.push({ name: `${role.toLowerCase()}-modelo-reserva`, apiKey: primary.apiKey, baseUrl: sanitizeBaseUrl(primary.baseUrl), model: fbModel });
   }
