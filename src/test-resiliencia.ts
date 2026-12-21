@@ -12,9 +12,10 @@ import {
   UsageLedger,
   adaptBatchPlan,
   isDeferredError,
+  llmDailyBudgetForModel,
   parseRetryAfterMs,
 } from './utils/resiliencia.js';
-import { callLlmChain, LlmProvider } from './utils/llm-chain.js';
+import { buildProviderChain, callLlmChain, LlmProvider } from './utils/llm-chain.js';
 import { withExponentialBackoff } from './utils/retry.js';
 import { FirecrawlScraperClient } from './plugins/plugin-ingestor/firecrawl-mcp.js';
 import { LocalScraperClient, crawlDelayFromRobots } from './plugins/plugin-ingestor/local-scraper.js';
@@ -220,6 +221,62 @@ async function main() {
     assert.strictEqual(ledger.alertInCooldown('Falha X', 3600_000), true);
     assert.strictEqual(ledger.alertInCooldown('Falha Y', 3600_000), false);
     console.log('✅ Alerta com cooldown por assinatura (sem spam de issues)');
+  }
+
+  // --- Reserva externa OpenRouter: 503 nos dois Gemini -> reserva responde ---
+  {
+    const chain = buildProviderChain(
+      'LEXICOGRAPHER',
+      { apiKey: 'gk', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash' },
+      { OPENROUTER_API_KEY: 'ork' } as any
+    );
+    assert.deepStrictEqual(chain.map((p) => p.model), ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'openrouter/free'],
+      'ordem: flash -> flash-lite -> reserva externa');
+    // Sem chave, cadeia idêntica à de hoje (só Gemini).
+    const semChave = buildProviderChain(
+      'LEXICOGRAPHER',
+      { apiKey: 'gk', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash' },
+      {} as any
+    );
+    assert.strictEqual(semChave.length, 2, 'sem OPENROUTER_API_KEY, nada muda');
+    // Orçamento interno com margem abaixo do teto free (50/dia).
+    assert.strictEqual(llmDailyBudgetForModel('openrouter/free', {} as any, 'https://openrouter.ai/api/v1'), 35);
+    assert.strictEqual(llmDailyBudgetForModel('openai/gpt-oss-120b', {} as any, 'https://api.groq.com/openai/v1'), 24);
+
+    const { ledger } = tmpLedger({ GRIMOAR_LLM_MIN_INTERVAL_MS: '0' });
+    let openRouterBody: any = null;
+    const fetchFn = (async (url: string, init: any) => {
+      if (String(url).includes('openrouter.ai')) {
+        openRouterBody = JSON.parse(init.body);
+        return okFetch('verbete da reserva externa')(url);
+      }
+      return { ok: false, status: 503, headers: { get: () => null }, text: async () => 'high demand UNAVAILABLE', json: async () => ({}) };
+    }) as any;
+    const answer = await callLlmChain('Lexicógrafo', chain, [{ role: 'user', content: 'oi' }], 0.2, fetchFn,
+      { response_format: { type: 'json_object' } }, { ledger, sleepFn: async () => {} });
+    assert.strictEqual(answer, 'verbete da reserva externa', '503 duplo do Gemini cai para o OpenRouter');
+    assert.strictEqual(openRouterBody.model, 'openrouter/free');
+    assert.ok(!('response_format' in openRouterBody), 'response_format omitido no roteador free');
+    console.log('✅ Reserva externa: 503 nos dois Gemini -> OpenRouter responde');
+  }
+
+  // --- Reserva externa também fora: adia, não falha nem quarentena ---
+  {
+    const chain = buildProviderChain(
+      'LEXICOGRAPHER',
+      { apiKey: 'gk', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash' },
+      { OPENROUTER_API_KEY: 'ork' } as any
+    );
+    const { ledger } = tmpLedger({ GRIMOAR_LLM_MIN_INTERVAL_MS: '0' });
+    const fetchFn = (async () => ({
+      ok: false, status: 503, headers: { get: () => null },
+      text: async () => 'high demand UNAVAILABLE', json: async () => ({}),
+    })) as any;
+    await assert.rejects(
+      callLlmChain('Lexicógrafo', chain, [{ role: 'user', content: 'oi' }], 0.2, fetchFn, {}, { ledger, sleepFn: async () => {} }),
+      (err: any) => isDeferredError(err) && err.scope === 'global'
+    );
+    console.log('✅ Todos os provedores fora: DeferredError (adia sem quarentena)');
   }
 
   console.log('\nTodos os testes de resiliência passaram.');

@@ -1,0 +1,123 @@
+name: Autonomous Design Grimoar Curator
+
+on:
+  schedule:
+    # Cadência de curadoria a cada 20 minutos (3 execuções por hora, meta de pelo menos 3 verbetes/h)
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+    inputs:
+      batch_size:
+        description: 'Quantidade de verbetes para curar neste lote (padrão: 1)'
+        required: false
+        default: '1'
+      skip_initial_jitter:
+        description: 'Pular atraso inicial randômico de 1-3 minutos'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: autonomous-curator
+  cancel-in-progress: false
+
+jobs:
+  curator:
+    name: Curadoria & Publicação Autônoma
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout do Repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar Dependências
+        run: npm ci
+
+      - name: Cache do modelo de embeddings locais (ONNX)
+        uses: actions/cache@v4
+        with:
+          path: .cache/transformers
+          key: transformers-multilingual-e5-small-v1
+
+
+      - name: Registrar HEAD antes da curadoria
+        id: head_before
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Executar Autonomous Curator (Batch)
+        env:
+          CI: 'true'
+          TRANSFORMERS_CACHE_DIR: .cache/transformers
+          NODE_ENV: production
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+          FIRECRAWL_API_URL: ${{ secrets.FIRECRAWL_API_URL || 'https://api.firecrawl.dev' }}
+          SIMILARITY_THRESHOLD: '0.82'
+          LEXICOGRAPHER_API_KEY: ${{ secrets.LEXICOGRAPHER_API_KEY }}
+          LEXICOGRAPHER_BASE_URL: ${{ secrets.LEXICOGRAPHER_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai' }}
+          LEXICOGRAPHER_MODEL: ${{ secrets.LEXICOGRAPHER_MODEL || 'gemini-3.5-flash-lite' }}
+          LEXICOGRAPHER_TEMPERATURE: '0.2'
+          ACADEMIC_AUDITOR_API_KEY: ${{ secrets.ACADEMIC_AUDITOR_API_KEY }}
+          ACADEMIC_AUDITOR_BASE_URL: ${{ secrets.ACADEMIC_AUDITOR_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai' }}
+          ACADEMIC_AUDITOR_MODEL: ${{ secrets.ACADEMIC_AUDITOR_MODEL || 'gemini-3.5-flash-lite' }}
+          ACADEMIC_AUDITOR_TEMPERATURE: '0.1'
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL || 'openrouter/free' }}
+          VERIFICATION_LOOP_MAX_ATTEMPTS: '3'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPO: arthuraef/design-grimoar
+          GITHUB_BRANCH: main
+          STATIC_SITE_CONTENT_DIR: ./docs/src/content/docs
+          NOTIFICATIONS_WEBHOOK_URL: ${{ secrets.NOTIFICATIONS_WEBHOOK_URL }}
+          STEALTH_MODE: 'true'
+          BATCH_SIZE: ${{ github.event.inputs.batch_size || '1' }}
+          INITIAL_JITTER: ${{ github.event.inputs.skip_initial_jitter == 'true' && 'false' || 'true' }}
+        run: npm run curator:batch
+
+      - name: Keep-alive (previne desativação do cron por inatividade no GitHub)
+        if: always()
+        run: |
+          # O GitHub desativa crons agendados se o repositório ficar 60 dias sem commits.
+          # Se não houver commits recentes nos últimos 50 dias, gera um commit de pulso para manter o cron ativo.
+          LAST_COMMIT_DATE=$(git log -1 --format=%ct)
+          NOW=$(date +%s)
+          DIFF_DAYS=$(( (NOW - LAST_COMMIT_DATE) / 86400 ))
+          echo "Dias desde o último commit: $DIFF_DAYS"
+          if [ "$DIFF_DAYS" -ge 50 ]; then
+            echo "Repositório inativo há $DIFF_DAYS dias. Realizando commit keep-alive..."
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore(keep-alive): pulse commit to maintain active cron schedule"
+            git push origin main
+          fi
+
+      - name: Disparar deploy se houver verbete novo
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Pushes feitos com GITHUB_TOKEN nao disparam outros workflows,
+          # entao o deploy (GitHub Pages) precisa ser acionado explicitamente.
+          git fetch origin main --quiet
+          REMOTE_SHA=$(git rev-parse origin/main)
+          echo "HEAD antes: ${{ steps.head_before.outputs.sha }}"
+          echo "HEAD agora: $REMOTE_SHA"
+          if [ "$REMOTE_SHA" != "${{ steps.head_before.outputs.sha }}" ]; then
+            echo "Main avancou; disparando deploy..."
+            gh workflow run deploy.yml --ref main
+          else
+            echo "Nenhum commit novo; deploy nao necessario."
+          fi

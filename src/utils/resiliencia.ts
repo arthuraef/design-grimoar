@@ -173,9 +173,19 @@ export function monthKey(now = new Date()): string {
  * nenhum, o padrão fica bem abaixo do relatado e é ajustável por
  * GRIMOAR_LLM_DAILY_BUDGET (global) sem tocar em código.
  */
-export function llmDailyBudgetForModel(model: string, env: NodeJS.ProcessEnv = process.env): number {
+export function llmDailyBudgetForModel(model: string, env: NodeJS.ProcessEnv = process.env, baseUrl = ''): number {
   const global = envInt('GRIMOAR_LLM_DAILY_BUDGET', -1, env);
   if (global >= 0) return global;
+  let host = '';
+  try { host = new URL(baseUrl).host; } catch { /* sem host: regra por modelo */ }
+  // Reserva externa free (21/12/2026): orçamento interno com margem
+  // abaixo do teto real, compartilhado entre lexicógrafo e auditor
+  // (mesma chave host/modelo no ledger).
+  // OpenRouter free: 50 req/dia sem compra ⇒ usamos no máximo 35 (70%).
+  if (host.includes('openrouter.ai')) return envInt('OPENROUTER_DAILY_BUDGET', 35, env);
+  // Groq free: 1.000 req/dia mas 200.000 tokens/dia; verbete longo
+  // consome milhares de tokens/chamada ⇒ teto interno baixo e seguro.
+  if (host.includes('groq.com')) return envInt('GROQ_DAILY_BUDGET', 24, env);
   const m = model.toLowerCase();
   if (m.includes('flash-lite')) return 300;
   if (m.includes('flash')) return 12;
@@ -298,7 +308,7 @@ export class UsageLedger {
   }
 
   checkLlmBudget(baseUrl: string, model: string, now = new Date()): BudgetCheck {
-    const budget = llmDailyBudgetForModel(model, this.env);
+    const budget = llmDailyBudgetForModel(model, this.env, baseUrl);
     const used = this.llmUsageToday(baseUrl, model, now);
     const ratio = budget > 0 ? used / budget : 1;
     return {

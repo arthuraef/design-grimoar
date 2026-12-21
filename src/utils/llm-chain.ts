@@ -19,7 +19,17 @@ import {
  * Configuração por variáveis de ambiente, por papel (LEXICOGRAPHER/ACADEMIC_AUDITOR):
  *   <PAPEL>_API_KEY / <PAPEL>_BASE_URL / <PAPEL>_MODEL          (principal)
  *   <PAPEL>_FALLBACK_API_KEY / _FALLBACK_BASE_URL / _FALLBACK_MODEL
- *   GROQ_API_KEY (+ GROQ_MODEL), OPENROUTER_API_KEY (+ OPENROUTER_MODEL)
+ *   OPENROUTER_API_KEY (+ OPENROUTER_MODEL) — reserva externa recomendada
+ *   GROQ_API_KEY (+ GROQ_MODEL) — reserva externa alternativa
+ *
+ * Reserva externa (21/12/2026, ordem de Arthur após 503 duplo do Gemini):
+ * OpenRouter free = 20 req/min e 50 req/dia sem compra (1.000/dia após
+ * US$ 10 em créditos), sem teto de tokens — cabe verbete longo em PT-BR.
+ * Groq free = 30 req/min, 1.000 req/dia, mas só 8.000 tokens/min e
+ * 200.000 tokens/dia nos modelos de chat atuais (gpt-oss-120b/20b,
+ * qwen3.8-27b; llama-3.3-70b saiu do free em ago/2026): o teto de
+ * tokens/min inviabiliza fonte longa + verbete numa chamada só.
+ * Por isso OpenRouter entra antes do Groq na cadeia.
  */
 
 export interface LlmProvider {
@@ -76,20 +86,22 @@ export function buildProviderChain(
   if (primary.apiKey && fbModel && fbModel !== primary.model) {
     chain.push({ name: `${role.toLowerCase()}-modelo-reserva`, apiKey: primary.apiKey, baseUrl: sanitizeBaseUrl(primary.baseUrl), model: fbModel });
   }
-  if (env.GROQ_API_KEY) {
-    chain.push({
-      name: 'groq',
-      apiKey: env.GROQ_API_KEY,
-      baseUrl: sanitizeBaseUrl(env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1'),
-      model: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    });
-  }
   if (env.OPENROUTER_API_KEY) {
     chain.push({
       name: 'openrouter',
       apiKey: env.OPENROUTER_API_KEY,
       baseUrl: sanitizeBaseUrl(env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1'),
-      model: env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free',
+      // Roteador free: escolhe um modelo :free disponível por chamada;
+      // modelo free específico some da lista sem aviso e quebraria a reserva.
+      model: env.OPENROUTER_MODEL || 'openrouter/free',
+    });
+  }
+  if (env.GROQ_API_KEY) {
+    chain.push({
+      name: 'groq',
+      apiKey: env.GROQ_API_KEY,
+      baseUrl: sanitizeBaseUrl(env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1'),
+      model: env.GROQ_MODEL || 'openai/gpt-oss-120b',
     });
   }
   return chain;
@@ -165,7 +177,16 @@ export async function callLlmChain(
           const response = await fetchWithTimeout(fetchFn, endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.apiKey}` },
-            body: JSON.stringify({ model: provider.model, messages, temperature, ...extraBody }),
+            body: JSON.stringify({
+              model: provider.model, messages, temperature,
+              // O roteador free do OpenRouter pode cair num modelo sem
+              // structured output; response_format viraria HTTP 400 e
+              // mataria a reserva. O prompt já exige JSON e o parser do
+              // auditor é tolerante, então o campo é omitido só aqui.
+              ...(provider.name === 'openrouter'
+                ? Object.fromEntries(Object.entries(extraBody).filter(([k]) => k !== 'response_format'))
+                : extraBody),
+            }),
           }, timeoutMs);
           if (!response.ok) {
             const body = await response.text();
