@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "llmCallsByDay": {
+    "2026-12-21": {
+      "generativelanguage.googleapis.com/gemini-3.5-flash": 2,
+      "generativelanguage.googleapis.com/gemini-3.5-flash-lite": 2
+    }
+  },
+  "firecrawlCreditsByMonth": {
+    "2026-12": 1
+  },
+  "embeddingApiCallsByMonth": {},
+  "breakers": {
+    "llm:generativelanguage.googleapis.com/gemini-3.5-flash": {
+      "consecutiveFailures": 1,
+      "lastError": "[Lexicógrafo API Error HTTP 503 via lexicographer-principal/gemini-3.5-flash]: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]",
+      "updatedAt": "2026-12-21T15:08:16.872Z"
+    },
+    "llm:generativelanguage.googleapis.com/gemini-3.5-flash-lite": {
+      "consecutiveFailures": 1,
+      "lastError": "[Lexicógrafo API Error HTTP 503 via lexicographer-modelo-reserva/gemini-3.5-flash-lite]: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]",
+      "updatedAt": "2026-12-21T15:08:24.073Z"
+    }
+  },
+  "lastCallAt": {
+    "firecrawl": "2026-12-21T15:07:53.088Z",
+    "llm:generativelanguage.googleapis.com/gemini-3.5-flash": "2026-12-21T15:08:13.457Z",
+    "llm:generativelanguage.googleapis.com/gemini-3.5-flash-lite": "2026-12-21T15:08:21.873Z"
+  },
+  "hostLastFetchAt": {
+    "developer.apple.com": "2026-12-21T15:07:52.966Z"
+  },
+  "alertCooldowns": {}
+}
