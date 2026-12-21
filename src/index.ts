@@ -18,6 +18,7 @@ import {
   writeGithubStepSummary,
 } from './utils/batch-report.js';
 import { writeHealthReport, raiseFailureAlert } from './utils/observability.js';
+import { adaptBatchPlan, getUsageLedger, isDeferredError, isRobotsDisallowed } from './utils/resiliencia.js';
 
 dotenv.config();
 
@@ -128,7 +129,7 @@ export class GrimoarOrchestrator {
       console.log(`[Etapa 1]: Ingestão de áudio via VibeVoice ASR (0.5B)...`);
       const { transcript, route } = await withExponentialBackoff(
         () => this.ingestor.ingestUXPodcast(urlOrSource),
-        { maxRetries: 3, initialDelayMs: 3000 },
+        { maxRetries: 2, initialDelayMs: 3000, shouldRetry: (err: any) => !isDeferredError(err) && !isRobotsDisallowed(err) },
         `Ingestão Áudio (${urlOrSource})`
       );
       contentToProcess = transcript.sanitizedTranscript;
@@ -138,7 +139,7 @@ export class GrimoarOrchestrator {
       console.log(`[Etapa 1]: Ingestão web via Firecrawl MCP com Sanitização de Injeção...`);
       const { document, route } = await withExponentialBackoff(
         () => this.ingestor.ingestWeb(urlOrSource),
-        { maxRetries: 3, initialDelayMs: 3000 },
+        { maxRetries: 2, initialDelayMs: 3000, shouldRetry: (err: any) => !isDeferredError(err) && !isRobotsDisallowed(err) },
         `Ingestão Web (${urlOrSource})`
       );
       contentToProcess = document.sanitizedContent;
@@ -166,6 +167,7 @@ export class GrimoarOrchestrator {
         currentVerbete,
       });
     } catch (err: any) {
+      if (isDeferredError(err)) throw err;
       return {
         success: false,
         stage: 3,
@@ -351,24 +353,87 @@ export class GrimoarOrchestrator {
       console.log('⚡ [Curator Batch - CI]: Ambiente de nuvem (CI=true) detectado. Jitter inicial desativado para processamento imediato.');
     }
 
-    // 4. Selecionar próximos candidatos inéditos
-    const candidates = tracker.getNextUnprocessedBatch(maxVerbetes);
-    const outcomes: BatchCandidateOutcome[] = [];
+    // 4. Plano adaptativo da rodada: orçamento interno de LLM manda no
+    // ritmo. Perto do teto, lote e tentativas de verificação encolhem;
+    // no teto, a rodada adia inteira (verde, sem alerta, sem gastar
+    // chamada) em vez de bater no limite do provedor. O cron de 20 min
+    // são 72 janelas/dia — a adaptação, não o cron, decide quantas usam.
+    const ledger = getUsageLedger();
+    const configuredModels = [
+      { baseUrl: process.env.LEXICOGRAPHER_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai', model: process.env.LEXICOGRAPHER_MODEL || 'gemini-3.5-flash-lite' },
+      { baseUrl: process.env.ACADEMIC_AUDITOR_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai', model: process.env.ACADEMIC_AUDITOR_MODEL || 'gemini-3.5-flash-lite' },
+    ];
+    const plan = adaptBatchPlan({
+      requestedBatch: maxVerbetes,
+      requestedMaxAttempts: parseInt(process.env.VERIFICATION_LOOP_MAX_ATTEMPTS || '3', 10),
+      worstLlmRatio: ledger.llmWorstRatio(configuredModels),
+    });
+    for (const note of plan.notes) console.log(`🛡️ [Curator Batch - Adaptação]: ${note}`);
+    this.loopController.setMaxAttempts(plan.maxAttempts);
 
-    if (candidates.length === 0) {
+    // Deadline interno bem abaixo do timeout do job (30 min no workflow):
+    // a rodada sempre termina por decisão própria, com estado persistido,
+    // nunca morta no meio pelo Actions.
+    const deadlineMs = Date.now() + parseInt(process.env.CURATOR_DEADLINE_MINUTES || '22', 10) * 60_000;
+
+    // 5. Pool de candidatos maior que o lote: um candidato que falha ou
+    // adia NUNCA bloqueia a fila — tenta o próximo até completar o lote
+    // ou esgotar o pool (teto de tentativas protege orçamento/tempo).
+    const poolExtra = parseInt(process.env.CURATOR_CANDIDATE_POOL_EXTRA || '4', 10);
+    const candidates = plan.deferred ? [] : tracker.getNextUnprocessedBatch(plan.batchSize + poolExtra);
+    const outcomes: BatchCandidateOutcome[] = [];
+    let successes = 0;
+
+    const persistence: BatchStatePersistence = { committed: false, pushed: false };
+    const persistNow = async (when: string) => {
+      try {
+        const persisted = await this.publisher.persistQueueState();
+        if (persisted.committed) {
+          persistence.committed = true;
+          persistence.pushed = persisted.pushed;
+          persistence.commitHash = persisted.commitHash;
+        }
+      } catch (persistErr: any) {
+        persistence.error = persistErr.message;
+        console.error(`🚨 [Curator Batch]: FALHA AO PERSISTIR O ESTADO (${when}): ${persistErr.message}`);
+      }
+    };
+
+    if (plan.deferred) {
+      console.log('⏸️ [Curator Batch]: Rodada adiada pela adaptação de orçamento; nenhum candidato tentado, nada gasto.');
+      outcomes.push({
+        conceptName: '(rodada adiada)',
+        url: '',
+        sourceId: 'adaptacao',
+        success: false,
+        deferred: true,
+        errors: plan.notes,
+      });
+    } else if (candidates.length === 0) {
       console.log('🎉 [Curator Batch]: Todas as URLs da fila canônica já foram processadas!');
     } else {
-      console.log(`📋 [Curator Batch]: Selecionados ${candidates.length} candidato(s) inédito(s):`);
+      console.log(`📋 [Curator Batch]: Pool de ${candidates.length} candidato(s) para lote de ${plan.batchSize}:`);
       candidates.forEach((c, idx) => console.log(`   ${idx + 1}. [${c.sourceId}] ${c.conceptName} (${c.url})`));
 
-      // 5. Processamento dos candidatos no pipeline de 5 etapas
-      for (let i = 0; i < candidates.length; i++) {
+      for (let i = 0; i < candidates.length && successes < plan.batchSize; i++) {
         const candidate = candidates[i];
-        if (i > 0 && process.env.STEALTH_MODE !== 'false') {
+        if (Date.now() > deadlineMs) {
+          console.warn('⏸️ [Curator Batch]: Deadline interno atingido; encerrando a rodada com estado persistido e o resto volta na próxima janela.');
+          outcomes.push({
+            conceptName: candidate.conceptName,
+            url: candidate.url,
+            sourceId: candidate.sourceId,
+            success: false,
+            deferred: true,
+            errors: ['deadline interno da rodada atingido; candidato adiado sem quarentena'],
+          });
+          break;
+        }
+        if (i > 0 && successes > 0 && process.env.STEALTH_MODE !== 'false') {
           await this.ingestor.applyStealthDelay();
         }
 
-        console.log(`\n▶️ Processando candidato ${i + 1}/${candidates.length}: "${candidate.conceptName}"...`);
+        console.log(`\n▶️ Processando candidato ${i + 1}/${candidates.length} (lote ${successes}/${plan.batchSize}): "${candidate.conceptName}"...`);
         try {
           const result = await this.processContentToVerbete(candidate.url, Boolean(candidate.isAudio));
           if (result.success) {
@@ -378,6 +443,7 @@ export class GrimoarOrchestrator {
               result.frontmatter?.title,
               candidate.sourceId
             );
+            successes++;
             console.log(`✅ [Curator Batch]: Verbete "${candidate.conceptName}" processado e publicado com sucesso!`);
             outcomes.push({
               conceptName: candidate.conceptName,
@@ -401,9 +467,28 @@ export class GrimoarOrchestrator {
               dlqAttempts: dlq.attempts,
               quarantined: dlq.quarantined,
             });
+            console.log('↪️ [Curator Batch]: Fila não bloqueia: tentando o próximo candidato do pool.');
           }
         } catch (err: any) {
-          console.error(`❌ [Curator Batch]: Erro fatal ao processar "${candidate.conceptName}":`, err.message);
+          if (isDeferredError(err)) {
+            // Adaptação funcionando: sem DLQ, sem alerta, sem vermelho.
+            console.warn(`⏸️ [Curator Batch]: "${candidate.conceptName}" adiado (${err.scope}): ${err.message}`);
+            outcomes.push({
+              conceptName: candidate.conceptName,
+              url: candidate.url,
+              sourceId: candidate.sourceId,
+              success: false,
+              deferred: true,
+              errors: [err.message],
+            });
+            await persistNow(`adiamento de ${candidate.conceptName}`);
+            if (err.scope === 'global') {
+              console.log('⏸️ [Curator Batch]: Adiamento global (infra compartilhada); encerrar a rodada em vez de gastar o mesmo recurso no próximo candidato.');
+              break;
+            }
+            continue;
+          }
+          console.error(`❌ [Curator Batch]: Erro ao processar "${candidate.conceptName}":`, err.message);
           const dlq = tracker.dlq.recordFailure(tracker.quarantineKeyFor(candidate), candidate.sourceId, err.message);
           outcomes.push({
             conceptName: candidate.conceptName,
@@ -414,39 +499,29 @@ export class GrimoarOrchestrator {
             dlqAttempts: dlq.attempts,
             quarantined: dlq.quarantined,
           });
+          console.log('↪️ [Curator Batch]: Fila não bloqueia: tentando o próximo candidato do pool.');
         }
+        // Estado persistido a cada candidato: job morto no meio não
+        // perde DLQ/tracker/orçamento nem repete o mesmo erro em loop.
+        await persistNow(`candidato ${candidate.conceptName}`);
       }
     }
 
-    // 5b. Observabilidade (Fase 5): relatório de saúde versionado e
-    // alerta de falha (issue se houver permissão, senão arquivo no repo).
+    // 6. Observabilidade: relatório sempre; alerta só para falha de
+    // verdade (adiamento adaptativo não alerta) e com cooldown.
     writeHealthReport(outcomes);
     await raiseFailureAlert(outcomes);
 
-    // 6. Persistir o estado da fila SEMPRE (sucesso ou falha). Sem isso,
-    // a DLQ nunca era gravada em rodada sem publicação: o mesmo candidato
-    // falhava em toda execução, nunca atingia a quarentena e a fila
-    // ficava bloqueada em silêncio com o workflow verde.
-    const persistence: BatchStatePersistence = { committed: false, pushed: false };
-    try {
-      const persisted = await this.publisher.persistQueueState();
-      persistence.committed = persisted.committed;
-      persistence.pushed = persisted.pushed;
-      persistence.commitHash = persisted.commitHash;
-    } catch (persistErr: any) {
-      persistence.error = persistErr.message;
-      console.error(`🚨 [Curator Batch]: FALHA AO PERSISTIR O ESTADO DA FILA: ${persistErr.message}`);
-    }
+    // 7. Persistir o estado final SEMPRE (sucesso, falha ou adiamento).
+    await persistNow('fim da rodada');
 
-    // 7. Resumo da rodada no GitHub Actions (candidato, resultado e erro
-    // completo), para a causa ficar visível sem abrir o log.
+    // 8. Resumo da rodada no GitHub Actions.
     writeGithubStepSummary(formatBatchSummary(outcomes, persistence));
 
     cleanup();
 
-    // 8. Falha visível: se todos os candidatos falharam (ou o estado não
-    // pôde ser persistido), a rodada termina com erro e o workflow fica
-    // vermelho, em vez de verde silencioso sem publicar nada.
+    // 9. Falha visível só quando a adaptação esgotou: todos falharam de
+    // verdade (nenhum publicado, nenhum adiado) ou estado não persistido.
     if (allCandidatesFailed(outcomes)) {
       const names = outcomes.map((o) => o.conceptName).join(', ');
       throw new Error(

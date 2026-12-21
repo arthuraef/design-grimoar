@@ -5,6 +5,7 @@ import { VibeVoiceTranscriber, TranscribedPodcastEpisode } from './vibevoice-asr
 import { SemanticRouter, SemanticRoutingPayload, COSINE_SIMILARITY_THRESHOLD } from './semantic-router.js';
 import { OFFICIAL_WEB_SOURCES, OFFICIAL_AUDIO_SOURCE, WebSourceDefinition } from './sources.js';
 import { sanitizeScrapedContent, SanitizationResult } from './sanitizer.js';
+import { isDeferredError, isRobotsDisallowed } from '../../utils/resiliencia.js';
 
 export interface IngestorConfig {
   databaseUrl?: string;
@@ -79,12 +80,22 @@ export class IngestorPlugin {
     // INGESTION_MODE=firecrawl-first restaura o comportamento antigo.
     let document: ScrapedDocument;
     if (process.env.INGESTION_MODE === 'firecrawl-first') {
-      document = await this.firecrawl.scrape(targetUrl, predefinedSource);
+      try {
+        document = await this.firecrawl.scrape(targetUrl, predefinedSource);
+      } catch (firecrawlErr: any) {
+        // Firecrawl em orçamento/cooldown: troca de ferramenta (local).
+        if (!isDeferredError(firecrawlErr)) throw firecrawlErr;
+        console.warn(`⚠️ [Plugin Ingestor]: Firecrawl indisponível sem bater em limite (${firecrawlErr.message}). Usando ingestão local...`);
+        document = await this.localScraper.scrape(targetUrl, predefinedSource);
+      }
     } else {
       try {
         document = await this.localScraper.scrape(targetUrl, predefinedSource);
         console.log(`✅ [Plugin Ingestor]: Ingestão local concluída (${document.sanitizedContent.length} caracteres).`);
       } catch (localErr: any) {
+        // Robots proibiu ou o host pediu pausa (429/503/crawl-delay):
+        // cair para o Firecrawl contornaria a proibição/pausa do site.
+        if (isRobotsDisallowed(localErr) || isDeferredError(localErr)) throw localErr;
         console.warn(`⚠️ [Plugin Ingestor]: Ingestão local insuficiente (${localErr.message}). Tentando reserva Firecrawl v2...`);
         document = await this.firecrawl.scrape(targetUrl, predefinedSource);
         document.metadata = { ...document.metadata, ingestion: 'firecrawl-fallback', localError: localErr.message };

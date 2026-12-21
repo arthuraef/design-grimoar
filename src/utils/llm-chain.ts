@@ -1,4 +1,13 @@
 import { withExponentialBackoff } from './retry.js';
+import {
+  DeferredError,
+  HttpStatusError,
+  UsageLedger,
+  fetchWithTimeout,
+  getUsageLedger,
+  parseRetryAfterMs,
+  sleep as defaultSleep,
+} from './resiliencia.js';
 
 /**
  * Cadeia de provedores LLM (Fase 5): principal atual primeiro; reservas só
@@ -87,51 +96,141 @@ export function buildProviderChain(
 }
 
 function isProviderFailure(message: string): boolean {
-  return /HTTP (400|401|403|404|408|409|422|429|500|502|503|504)|model|quota|rate|auth|not found|unavailable|timeout/i.test(message);
+  return /HTTP (400|401|402|403|404|408|409|422|429|500|502|503|504)|model|quota|rate|auth|not found|unavailable|timeout/i.test(message);
 }
 
-/** Chama chat/completions percorrendo a cadeia até um provedor responder. */
+export interface CallLlmChainOptions {
+  ledger?: UsageLedger;
+  sleepFn?: (ms: number) => Promise<void>;
+  timeoutMs?: number;
+  now?: () => Date;
+}
+
+/**
+ * Chama chat/completions percorrendo a cadeia até um provedor responder.
+ * Adaptação antes do limite, nunca depois:
+ * - provedor com orçamento interno do dia esgotado ou circuit breaker
+ *   aberto é PULADO sem gastar chamada (vai direto para a reserva);
+ * - ritmo mínimo entre chamadas ao mesmo modelo (sem rajada);
+ * - timeout duro por chamada;
+ * - 429/402 (cota) NÃO se retenta no mesmo provedor: abre cooldown
+ *   pelo Retry-After pedido e troca de modelo/provedor;
+ * - 503/502/504: uma retentativa com backoff+jitter, depois troca;
+ * - se TODOS os provedores estão em orçamento/cooldown, lança
+ *   DeferredError: a rodada adia sem falhar, sem quarentena e sem alerta.
+ */
 export async function callLlmChain(
   role: string,
   chain: LlmProvider[],
   messages: Array<{ role: string; content: string }>,
   temperature: number,
   fetchFn: typeof fetch = fetch,
-  extraBody: Record<string, any> = {}
+  extraBody: Record<string, any> = {},
+  options: CallLlmChainOptions = {}
 ): Promise<string> {
+  const ledger = options.ledger ?? getUsageLedger();
+  const sleepFn = options.sleepFn ?? defaultSleep;
+  const timeoutMs = options.timeoutMs ?? parseInt(process.env.GRIMOAR_LLM_TIMEOUT_MS || '90000', 10);
+  const now = options.now ?? (() => new Date());
   let lastError: Error | null = null;
+  const skipped: string[] = [];
+
   for (let i = 0; i < chain.length; i++) {
     const provider = chain[i];
+    const breakerKey = `llm:${ledger.llmKey(provider.baseUrl, provider.model)}`;
+
+    const openUntil = ledger.breakerOpenUntil(breakerKey, now());
+    if (openUntil) {
+      skipped.push(`${provider.name}/${provider.model} em cooldown até ${openUntil.toISOString()}`);
+      console.warn(`🔌 [${role}]: ${provider.name} (${provider.model}) em cooldown até ${openUntil.toISOString()}; pulando sem gastar chamada.`);
+      continue;
+    }
+    const budget = ledger.checkLlmBudget(provider.baseUrl, provider.model, now());
+    if (!budget.allowed) {
+      skipped.push(`${provider.name}/${provider.model}: ${budget.reason}`);
+      console.warn(`🛡️ [${role}]: ${budget.reason}; pulando para a reserva sem bater no limite do provedor.`);
+      continue;
+    }
+
     const endpoint = `${provider.baseUrl}/chat/completions`;
     try {
-      return await withExponentialBackoff(
+      const text = await withExponentialBackoff(
         async () => {
-          const response = await fetchFn(endpoint, {
+          const wait = ledger.llmPacingWaitMs(provider.baseUrl, provider.model, now());
+          if (wait > 0) {
+            console.log(`⏳ [${role}]: Ritmo adaptativo: aguardando ${(wait / 1000).toFixed(1)}s antes de chamar ${provider.model} de novo.`);
+            await sleepFn(wait);
+          }
+          ledger.recordLlmCall(provider.baseUrl, provider.model, now());
+          const response = await fetchWithTimeout(fetchFn, endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.apiKey}` },
             body: JSON.stringify({ model: provider.model, messages, temperature, ...extraBody }),
-          });
+          }, timeoutMs);
           if (!response.ok) {
-            throw new Error(`[${role} API Error HTTP ${response.status} via ${provider.name}/${provider.model}]: ${await response.text()}`);
+            const body = await response.text();
+            const retryAfterMs = parseRetryAfterMs(
+              typeof (response as any).headers?.get === 'function' ? (response as any).headers.get('retry-after') : null,
+              body,
+              now().getTime()
+            );
+            throw new HttpStatusError(
+              `[${role} API Error HTTP ${response.status} via ${provider.name}/${provider.model}]: ${body}`,
+              response.status,
+              retryAfterMs
+            );
           }
           const data: any = await response.json();
-          const text = data.choices?.[0]?.message?.content;
-          if (!text) throw new Error(`[${role}]: API retornou resposta vazia (${provider.name}).`);
-          return String(text).trim();
+          const content = data.choices?.[0]?.message?.content;
+          if (!content) throw new Error(`[${role}]: API retornou resposta vazia (${provider.name}).`);
+          return String(content).trim();
         },
-        { maxRetries: 2, initialDelayMs: 2000 },
+        {
+          maxRetries: 1,
+          initialDelayMs: 3000,
+          maxDelayMs: 30000,
+          sleepFn,
+          // Cota/auth/modelo: retentar no mesmo provedor só queima cota.
+          shouldRetry: (err: any) => [408, 500, 502, 503, 504].includes(err?.status) || /timeout|fetch failed|ECONNRESET|ETIMEDOUT/i.test(String(err?.message || err)),
+        },
         `${role} (${provider.name}/${provider.model})`
       );
+      ledger.recordBreakerSuccess(breakerKey, now());
+      return text;
     } catch (err: any) {
       lastError = err;
+      const status = err?.status;
+      if (status === 429 || status === 402) {
+        // Cota: cooldown pelo tempo pedido (ou 1h) e troca de provedor.
+        ledger.recordBreakerFailure(breakerKey, err.message, {
+          retryAfterMs: err.retryAfterMs,
+          forceOpenMs: err.retryAfterMs ?? 3600_000,
+          now: now(),
+        });
+      } else if ([408, 500, 502, 503, 504].includes(status) || /timeout|fetch failed|ECONNRESET|ETIMEDOUT|UNAVAILABLE|high demand/i.test(String(err?.message || err))) {
+        ledger.recordBreakerFailure(breakerKey, err.message, { retryAfterMs: err?.retryAfterMs, now: now() });
+      }
       const next = chain[i + 1];
       if (next && isProviderFailure(err.message)) {
-        switchLog.push({ role, from: `${provider.name}/${provider.model}`, to: `${next.name}/${next.model}`, reason: err.message.slice(0, 300), at: new Date().toISOString() });
+        switchLog.push({ role, from: `${provider.name}/${provider.model}`, to: `${next.name}/${next.model}`, reason: err.message.slice(0, 300), at: now().toISOString() });
         console.warn(`⚠️ [${role}]: Provedor ${provider.name} (${provider.model}) falhou (${err.message.slice(0, 160)}). Trocando para ${next.name} (${next.model})...`);
         continue;
       }
+      if (!next && isProviderFailure(err.message) && [402, 408, 429, 500, 502, 503, 504].includes(status)) {
+        throw new DeferredError(
+          `[${role}]: todos os provedores LLM indisponíveis agora (${err.message.slice(0, 200)}). Rodada adiada para a próxima janela; candidato volta à fila sem quarentena.`,
+          'global',
+          err?.retryAfterMs
+        );
+      }
       throw err;
     }
+  }
+  if (skipped.length && chain.length) {
+    throw new DeferredError(
+      `[${role}]: nenhum provedor LLM disponível sem bater em limite (${skipped.join('; ')}). Rodada adiada; candidato volta à fila sem quarentena.`,
+      'global'
+    );
   }
   throw lastError || new Error(`[${role}]: Nenhum provedor LLM configurado.`);
 }

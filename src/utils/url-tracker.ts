@@ -3,6 +3,7 @@ import path from 'path';
 import { validateVerbete } from '../schema.js';
 import { DeadLetterQueue } from './dead-letter-queue.js';
 import { loadFila, selectNextCandidates, quarantineKey } from './fila.js';
+import { atomicWriteJsonSync } from './resiliencia.js';
 
 export interface ProcessedUrlEntry {
   url: string;
@@ -377,7 +378,7 @@ export class ProcessedUrlsTracker {
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
-      fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2), 'utf-8');
+      atomicWriteJsonSync(this.filePath, this.state);
     } catch (err: any) {
       console.error(`[UrlTracker]: Erro ao salvar ${this.filePath}:`, err.message);
     }

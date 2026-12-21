@@ -12,7 +12,7 @@
     "curator:batch": "tsx src/index.ts --batch",
     "build:docs": "npm --prefix docs run build",
     "dev:docs": "npm --prefix docs run dev",
-    "test": "NODE_ENV=test tsx src/test-schema.ts && NODE_ENV=test tsx src/test-ingestor.ts && NODE_ENV=test tsx src/test-verification-loop.ts && NODE_ENV=test tsx src/test-publisher-notifier.ts && NODE_ENV=test tsx src/test-conceptual-integrity.ts && NODE_ENV=test tsx src/test-arquitetura.ts",
+    "test": "NODE_ENV=test tsx src/test-schema.ts && NODE_ENV=test tsx src/test-ingestor.ts && NODE_ENV=test tsx src/test-verification-loop.ts && NODE_ENV=test tsx src/test-publisher-notifier.ts && NODE_ENV=test tsx src/test-conceptual-integrity.ts && NODE_ENV=test tsx src/test-arquitetura.ts && NODE_ENV=test tsx src/test-resiliencia.ts",
     "test:integrity": "NODE_ENV=test tsx src/test-conceptual-integrity.ts",
     "lint": "tsc --noEmit",
     "cloud:status": "docker compose ps",
@@ -21,7 +21,8 @@
     "cloud:down": "docker compose down",
     "db:backup": "docker compose exec -T pgvector pg_dump -U grimoar design_grimoar | gzip > backup-$(date +%Y%m%d%H%M%S).sql.gz",
     "teste:contrato": "tsx scripts/teste-contrato.ts",
-    "test:arquitetura": "NODE_ENV=test tsx src/test-arquitetura.ts"
+    "test:arquitetura": "NODE_ENV=test tsx src/test-arquitetura.ts",
+    "test:resiliencia": "NODE_ENV=test tsx src/test-resiliencia.ts"
   },
   "keywords": [
     "design",

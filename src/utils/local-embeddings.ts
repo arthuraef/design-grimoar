@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { atomicWriteFileSync } from './resiliencia.js';
 
 /**
  * Embeddings locais (Fase 4): modelo aberto multilíngue via ONNX
@@ -34,20 +35,34 @@ interface LocalVectorsFile {
 }
 
 let extractorPromise: Promise<any> | null = null;
-let extractorFailed = false;
+let extractorFailedAt = 0;
 
+/**
+ * Download/carga do modelo ONNX com timeout duro e cooldown de
+ * retentativa: cache frio do Actions ou Hugging Face lento/fora do ar
+ * degrada para similaridade lexical + trava anti-duplicação em vez de
+ * pendurar a rodada até o timeout do job. Falha não é permanente no
+ * processo: após o cooldown, tenta de novo (a próxima rodada já nasce
+ * com processo novo de qualquer forma).
+ */
 export async function getLocalExtractor(): Promise<any | null> {
-  if (extractorFailed) return null;
+  const cooldownMs = parseInt(process.env.LOCAL_EMBEDDING_RETRY_COOLDOWN_MS || '600000', 10);
+  if (extractorFailedAt && Date.now() - extractorFailedAt < cooldownMs) return null;
   if (!extractorPromise) {
-    extractorPromise = (async () => {
-      const transformers: any = await import('@xenova/transformers');
-      if (process.env.TRANSFORMERS_CACHE_DIR) {
-        transformers.env.cacheDir = process.env.TRANSFORMERS_CACHE_DIR;
-      }
-      return transformers.pipeline('feature-extraction', LOCAL_EMBEDDING_MODEL, { quantized: true });
-    })().catch((err: any) => {
-      extractorFailed = true;
-      console.warn(`⚠️ [Embeddings Locais]: Modelo ${LOCAL_EMBEDDING_MODEL} indisponível (${err.message}). Roteamento seguirá com similaridade lexical + trava anti-duplicação.`);
+    const timeoutMs = parseInt(process.env.LOCAL_EMBEDDING_LOAD_TIMEOUT_MS || '120000', 10);
+    extractorPromise = Promise.race([
+      (async () => {
+        const transformers: any = await import('@xenova/transformers');
+        if (process.env.TRANSFORMERS_CACHE_DIR) {
+          transformers.env.cacheDir = process.env.TRANSFORMERS_CACHE_DIR;
+        }
+        return transformers.pipeline('feature-extraction', LOCAL_EMBEDDING_MODEL, { quantized: true });
+      })(),
+      new Promise((_, reject) => { const t = setTimeout(() => reject(new Error(`timeout de ${timeoutMs}ms ao baixar/carregar o modelo ONNX`)), timeoutMs); t.unref?.(); }),
+    ]).catch((err: any) => {
+      extractorFailedAt = Date.now();
+      extractorPromise = null;
+      console.warn(`⚠️ [Embeddings Locais]: Modelo ${LOCAL_EMBEDDING_MODEL} indisponível (${err.message}). Roteamento seguirá com similaridade lexical + trava anti-duplicação; nova tentativa após cooldown.`);
       return null;
     });
   }
@@ -59,7 +74,11 @@ export async function embedLocal(text: string, kind: 'query' | 'passage' = 'quer
   const extractor = await getLocalExtractor();
   if (!extractor) return null;
   try {
-    const output = await extractor(`${kind}: ${text.slice(0, 4000)}`, { pooling: 'mean', normalize: true });
+    const timeoutMs = parseInt(process.env.LOCAL_EMBEDDING_INFERENCE_TIMEOUT_MS || '30000', 10);
+    const output: any = await Promise.race([
+      extractor(`${kind}: ${text.slice(0, 4000)}`, { pooling: 'mean', normalize: true }),
+      new Promise((_, reject) => { const t = setTimeout(() => reject(new Error(`timeout de ${timeoutMs}ms na inferência ONNX`)), timeoutMs); t.unref?.(); }),
+    ]);
     return Array.from(output.data as Float32Array);
   } catch (err: any) {
     console.warn(`⚠️ [Embeddings Locais]: Falha na inferência (${err.message}).`);
@@ -97,7 +116,7 @@ export class LocalVectorStore {
 
   save(): void {
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    fs.writeFileSync(this.filePath, JSON.stringify(this.data), 'utf-8');
+    atomicWriteFileSync(this.filePath, JSON.stringify(this.data));
   }
 
   static hash(content: string): string {

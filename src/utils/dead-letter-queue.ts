@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWriteJsonSync } from './resiliencia.js';
 
 export interface FailedAttemptRecord {
   attempt: number;
@@ -31,7 +32,7 @@ export interface DeadLetterQueueState {
 /** Falha transitória de infraestrutura (provedor fora do ar, cota, rede):
  *  não é defeito da URL/candidato e não pode contar para quarentena. */
 export function isTransientInfraError(error: string): boolean {
-  return /HTTP (408|429|500|502|503|504)\b|UNAVAILABLE|high demand|rate limit|quota|timeout|ETIMEDOUT|ECONNRESET|fetch failed/i.test(error);
+  return /HTTP (402|408|425|429|500|502|503|504)\b|UNAVAILABLE|high demand|rate limit|quota|orçamento interno|cooldown|circuit breaker|rodada adiada|Retry-After|crawl-delay|timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|fetch failed/i.test(error);
 }
 
 export class DeadLetterQueue {
@@ -73,7 +74,7 @@ export class DeadLetterQueue {
         fs.mkdirSync(dir, { recursive: true });
       }
       this.state.quarantinedCount = Object.values(this.state.failedUrls).filter((r) => r.quarantined).length;
-      fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2), 'utf-8');
+      atomicWriteJsonSync(this.filePath, this.state);
     } catch (err: any) {
       console.error(`[DeadLetterQueue]: Erro ao salvar ${this.filePath}:`, err.message);
     }
@@ -99,9 +100,11 @@ export class DeadLetterQueue {
     const history: FailedAttemptRecord[] = existing ? [...existing.history] : [];
     history.push({
       attempt: attempts,
-      error,
+      error: error.slice(0, 1000),
       timestamp: now,
     });
+    // Histórico limitado: arquivo de estado não cresce sem fim.
+    while (history.length > 20) history.shift();
 
     this.state.failedUrls[key] = {
       url,

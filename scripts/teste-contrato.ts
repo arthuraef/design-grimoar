@@ -41,6 +41,7 @@ async function main() {
       try {
         const response = await fetch(`${provider.baseUrl}/models`, {
           headers: { Authorization: `Bearer ${provider.apiKey}` },
+          signal: AbortSignal.timeout(15000),
         });
         check(`${role} ${provider.name}/${provider.model}`, response.ok, `HTTP ${response.status}`);
       } catch (err: any) {

@@ -59,7 +59,11 @@ export class VibeVoiceTranscriber {
         ALLOW_TEST_FALLBACKS: this.allowFallback ? 'true' : 'false',
       };
 
-      const { stdout } = await execFileAsync('python3', [this.scriptPath, audioOrEpisodeUrl], { env });
+      const { stdout } = await execFileAsync('python3', [this.scriptPath, audioOrEpisodeUrl], {
+        env,
+        timeout: parseInt(process.env.VIBEVOICE_TIMEOUT_MS || '600000', 10),
+        maxBuffer: 16 * 1024 * 1024,
+      });
       const parsed = JSON.parse(stdout.trim());
 
       if (parsed.status === 'error') {

@@ -10,6 +10,8 @@ export interface BatchCandidateOutcome {
   commitHash?: string;
   dlqAttempts?: number;
   quarantined?: boolean;
+  /** Adiamento adaptativo (orçamento/cooldown/Retry-After): não é falha. */
+  deferred?: boolean;
 }
 
 export interface BatchStatePersistence {
@@ -20,12 +22,13 @@ export interface BatchStatePersistence {
 }
 
 /**
- * Verdadeiro quando havia candidatos e nenhum foi publicado.
- * Nesse caso a rodada deve terminar com exit code != 0 para o
- * workflow ficar vermelho em vez de verde silencioso.
+ * Verdadeiro quando havia candidatos, nenhum foi publicado E nenhum
+ * foi apenas adiado pela adaptação (orçamento/cooldown). Adiamento é
+ * o sistema funcionando: rodada verde, candidato volta na próxima
+ * janela. Falha de verdade em todos: exit != 0, workflow vermelho.
  */
 export function allCandidatesFailed(outcomes: BatchCandidateOutcome[]): boolean {
-  return outcomes.length > 0 && outcomes.every((o) => !o.success);
+  return outcomes.length > 0 && outcomes.every((o) => !o.success && !o.deferred);
 }
 
 function escapeTableCell(text: string): string {
@@ -57,13 +60,13 @@ export function formatBatchSummary(
     lines.push('| Candidato | Fonte | Resultado | Detalhe |');
     lines.push('| --- | --- | --- | --- |');
     for (const o of outcomes) {
-      const result = o.success ? '✅ publicado' : '❌ falhou';
+      const result = o.success ? '✅ publicado' : o.deferred ? '⏸️ adiado (adaptação)' : '❌ falhou';
       const detail = o.success
         ? o.commitHash
           ? `commit \`${o.commitHash.slice(0, 7)}\``
           : 'publicado'
         : [
-            o.stage ? `etapa ${o.stage}` : 'exceção',
+            o.deferred ? 'volta à fila sem quarentena' : o.stage ? `etapa ${o.stage}` : 'exceção',
             o.dlqAttempts ? `falha ${o.dlqAttempts}/2 na DLQ` : undefined,
             o.quarantined ? 'quarentena ativada' : undefined,
           ]

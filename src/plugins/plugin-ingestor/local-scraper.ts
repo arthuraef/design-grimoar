@@ -4,6 +4,7 @@ import TurndownService from 'turndown';
 import { sanitizeScrapedContent } from './sanitizer.js';
 import type { ScrapedDocument } from './firecrawl-mcp.js';
 import type { WebSourceDefinition } from './sources.js';
+import { DeferredError, RobotsDisallowedError, UsageLedger, getUsageLedger, parseRetryAfterMs, sleep } from '../../utils/resiliencia.js';
 
 /**
  * Ingestão local (Fase 1 da reestruturação): fetch + Readability + Turndown.
@@ -21,6 +22,8 @@ export interface LocalScraperOptions {
   minContentChars?: number;
   respectRobots?: boolean;
   fetchFn?: typeof fetch;
+  ledger?: UsageLedger;
+  sleepFn?: (ms: number) => Promise<void>;
 }
 
 export interface ExtractedArticle {
@@ -83,8 +86,8 @@ export function assessContentQuality(markdown: string, minChars: number = DEFAUL
 
 /** Parser mínimo de robots.txt (grupos User-agent: * e o nosso agente). */
 export function isPathAllowedByRobots(robotsTxt: string, pathname: string, agent = 'designgrimoarcurator'): boolean {
-  const groups: Array<{ agents: string[]; disallow: string[]; allow: string[] }> = [];
-  let current: { agents: string[]; disallow: string[]; allow: string[] } | null = null;
+  const groups: Array<{ agents: string[]; disallow: string[]; allow: string[]; crawlDelaySec?: number }> = [];
+  let current: { agents: string[]; disallow: string[]; allow: string[]; crawlDelaySec?: number } | null = null;
   for (const rawLine of robotsTxt.split('\n')) {
     const line = rawLine.replace(/#.*$/, '').trim();
     if (!line) continue;
@@ -102,6 +105,9 @@ export function isPathAllowedByRobots(robotsTxt: string, pathname: string, agent
       current.disallow.push(value);
     } else if (current && field === 'allow' && value) {
       current.allow.push(value);
+    } else if (current && field === 'crawl-delay' && value) {
+      const secs = Number(value);
+      if (Number.isFinite(secs) && secs >= 0) current.crawlDelaySec = secs;
     }
   }
   const applicable = groups.filter(
@@ -120,12 +126,39 @@ export function isPathAllowedByRobots(robotsTxt: string, pathname: string, agent
   return best ? best.allowed : true;
 }
 
+/** Crawl-delay (segundos) declarado no robots.txt para o nosso agente, se houver. */
+export function crawlDelayFromRobots(robotsTxt: string, agent = 'designgrimoarcurator'): number | undefined {
+  let agents: string[] = [];
+  let delay: number | undefined;
+  let bestSpecificity = -1;
+  const flush = () => { agents = []; };
+  for (const rawLine of robotsTxt.split('\n')) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) { flush(); continue; }
+    const idx = line.indexOf(':');
+    if (idx === -1) continue;
+    const field = line.slice(0, idx).trim().toLowerCase();
+    const value = line.slice(idx + 1).trim();
+    if (field === 'user-agent') agents.push(value.toLowerCase());
+    else if (field === 'crawl-delay') {
+      const secs = Number(value);
+      if (!Number.isFinite(secs)) continue;
+      const specificity = agents.some((a) => a !== '*' && (agent.includes(a) || a.includes(agent))) ? 1
+        : agents.includes('*') ? 0 : -1;
+      if (specificity > bestSpecificity) { bestSpecificity = specificity; delay = secs; }
+    }
+  }
+  return bestSpecificity >= 0 ? delay : undefined;
+}
+
 export class LocalScraperClient {
   private timeoutMs: number;
   private maxBytes: number;
   private minContentChars: number;
   private respectRobots: boolean;
   private fetchFn: typeof fetch;
+  private ledger?: UsageLedger;
+  private sleepFn: (ms: number) => Promise<void>;
 
   constructor(options: LocalScraperOptions = {}) {
     this.timeoutMs = options.timeoutMs ?? parseInt(process.env.LOCAL_SCRAPE_TIMEOUT_MS || '20000', 10);
@@ -133,9 +166,11 @@ export class LocalScraperClient {
     this.minContentChars = options.minContentChars ?? parseInt(process.env.LOCAL_SCRAPE_MIN_CHARS || String(DEFAULT_MIN_CHARS), 10);
     this.respectRobots = options.respectRobots ?? process.env.RESPECT_ROBOTS_TXT !== 'false';
     this.fetchFn = options.fetchFn ?? fetch;
+    this.ledger = options.ledger;
+    this.sleepFn = options.sleepFn ?? sleep;
   }
 
-  private async fetchWithLimits(url: string, accept: string): Promise<{ status: number; text: string; finalUrl: string }> {
+  private async fetchWithLimits(url: string, accept: string): Promise<{ status: number; text: string; finalUrl: string; retryAfterMs?: number }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
@@ -144,11 +179,44 @@ export class LocalScraperClient {
         signal: controller.signal,
         redirect: 'follow',
       });
-      const buffer = await response.arrayBuffer();
-      if (buffer.byteLength > this.maxBytes) {
-        throw new Error(`resposta excede o limite de ${this.maxBytes} bytes (${buffer.byteLength})`);
+      const retryAfterMs = parseRetryAfterMs(
+        typeof (response as any).headers?.get === 'function' ? (response as any).headers.get('retry-after') : null
+      );
+      // Teto de bytes em streaming: aborta ao passar do limite em vez
+      // de baixar a resposta inteira para a memória do runner.
+      let text: string;
+      const body: any = (response as any).body;
+      if (body && typeof body.getReader === 'function') {
+        const reader = body.getReader();
+        const chunks: Uint8Array[] = [];
+        let total = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > this.maxBytes) {
+            controller.abort();
+            throw new Error(`resposta excede o limite de ${this.maxBytes} bytes (download interrompido em ${total})`);
+          }
+          chunks.push(value);
+        }
+        const merged = new Uint8Array(total);
+        let offset = 0;
+        for (const c of chunks) { merged.set(c, offset); offset += c.byteLength; }
+        text = new TextDecoder('utf-8').decode(merged);
+      } else {
+        const buffer = await response.arrayBuffer();
+        if (buffer.byteLength > this.maxBytes) {
+          throw new Error(`resposta excede o limite de ${this.maxBytes} bytes (${buffer.byteLength})`);
+        }
+        text = new TextDecoder('utf-8').decode(buffer);
       }
-      return { status: response.status, text: new TextDecoder('utf-8').decode(buffer), finalUrl: response.url || url };
+      return { status: response.status, text, finalUrl: response.url || url, retryAfterMs };
+    } catch (err: any) {
+      if (err?.name === 'AbortError' && !String(err.message).includes('limite')) {
+        throw new DeferredError(`[Ingestão Local] timeout de ${this.timeoutMs}ms buscando ${url}; candidato adiado sem quarentena.`, 'candidato');
+      }
+      throw err;
     } finally {
       clearTimeout(timer);
     }
@@ -156,19 +224,54 @@ export class LocalScraperClient {
 
   async scrape(url: string, sourceDef?: Partial<WebSourceDefinition>): Promise<ScrapedDocument> {
     const parsed = new URL(url);
+    const ledger = this.ledger ?? getUsageLedger();
+    let crawlDelaySec: number | undefined;
     if (this.respectRobots) {
       try {
         const robots = await this.fetchWithLimits(`${parsed.origin}/robots.txt`, 'text/plain');
-        if (robots.status === 200 && !isPathAllowedByRobots(robots.text, parsed.pathname)) {
-          throw new Error(`[Ingestão Local] robots.txt de ${parsed.origin} proíbe ${parsed.pathname}; respeitando e não raspando.`);
+        if (robots.status === 200) {
+          if (!isPathAllowedByRobots(robots.text, parsed.pathname)) {
+            throw new RobotsDisallowedError(`[Ingestão Local] robots.txt de ${parsed.origin} proíbe ${parsed.pathname}; respeitando e não raspando (nem via reserva).`);
+          }
+          crawlDelaySec = crawlDelayFromRobots(robots.text);
         }
       } catch (err: any) {
-        if (String(err.message).includes('robots.txt')) throw err;
+        if (err instanceof RobotsDisallowedError) throw err;
         console.warn(`[Ingestão Local]: robots.txt inacessível em ${parsed.origin} (${err.message}); prosseguindo com cautela.`);
       }
     }
 
-    const { status, text: html, finalUrl } = await this.fetchWithLimits(url, 'text/html,application/xhtml+xml');
+    // Ritmo por host: respeita o crawl-delay declarado e o intervalo
+    // mínimo configurado. Espera curta = espera; espera longa = adia
+    // o candidato e a fila segue para o próximo (nunca bloqueia).
+    const minIntervalMs = Math.max(
+      (crawlDelaySec ?? 0) * 1000,
+      parseInt(process.env.GRIMOAR_HOST_MIN_INTERVAL_MS || '0', 10)
+    );
+    const waitMs = ledger.hostWaitMs(parsed.host, minIntervalMs);
+    const maxWaitMs = parseInt(process.env.GRIMOAR_HOST_MAX_WAIT_MS || '90000', 10);
+    if (waitMs > maxWaitMs) {
+      throw new DeferredError(
+        `[Ingestão Local] crawl-delay/ritmo de ${parsed.host} pede ${(waitMs / 1000).toFixed(0)}s de espera (Retry-After de ritmo); candidato adiado e fila segue.`,
+        'candidato',
+        waitMs
+      );
+    }
+    if (waitMs > 0) {
+      console.log(`⏳ [Ingestão Local]: Aguardando ${(waitMs / 1000).toFixed(1)}s de ritmo para ${parsed.host} (crawl-delay).`);
+      await this.sleepFn(waitMs);
+    }
+    ledger.recordHostFetch(parsed.host);
+
+    const { status, text: html, finalUrl, retryAfterMs } = await this.fetchWithLimits(url, 'text/html,application/xhtml+xml');
+    if (status === 429 || status === 503) {
+      // O host pediu pausa: NÃO insistir nem via Firecrawl agora.
+      throw new DeferredError(
+        `[Ingestão Local] ${parsed.host} respondeu HTTP ${status} (Retry-After ${retryAfterMs ? `${Math.round(retryAfterMs / 1000)}s` : 'não informado'}); candidato adiado sem quarentena.`,
+        'candidato',
+        retryAfterMs
+      );
+    }
     if (status < 200 || status >= 300) {
       throw new Error(`[Ingestão Local] Falha ao buscar ${url} (HTTP ${status})`);
     }

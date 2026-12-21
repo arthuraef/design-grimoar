@@ -4,6 +4,7 @@ import { loadFila, filaSummary, selectNextCandidates } from './fila.js';
 import { ConceptLock } from './concept-lock.js';
 import { getLlmSwitchLog } from './llm-chain.js';
 import type { BatchCandidateOutcome } from './batch-report.js';
+import { fetchWithTimeout, getUsageLedger, pacificDayKey, monthKey } from './resiliencia.js';
 
 /**
  * Observabilidade (Fase 5): relatório de saúde versionado, alerta de falha
@@ -49,6 +50,27 @@ export function generateHealthReport(outcomes: BatchCandidateOutcome[] = []): st
       lines.push(`- ${o.success ? '✅' : '❌'} ${o.conceptName} (${o.url})${o.success ? '' : `: ${(o.errors || []).join('; ').slice(0, 300)}`}`);
     }
   }
+  try {
+    const ledger = getUsageLedger();
+    const snap = ledger.snapshot();
+    const today = snap.llmCallsByDay[pacificDayKey()] || {};
+    const firecrawl = ledger.checkFirecrawlBudget();
+    lines.push('', '## Uso externo e adaptação (orçamentos internos)', '');
+    const llmEntries = Object.entries(today);
+    if (llmEntries.length) {
+      for (const [key, used] of llmEntries) lines.push(`- LLM ${key}: ${used} chamada(s) hoje (dia do Pacífico)`);
+    } else {
+      lines.push('- LLM: nenhuma chamada hoje');
+    }
+    lines.push(`- Firecrawl: ${firecrawl.used}/${firecrawl.budget} créditos do orçamento interno mensal`);
+    const openBreakers = Object.entries(snap.breakers).filter(([, b]) => b.openUntil && Date.parse(b.openUntil) > Date.now());
+    if (openBreakers.length) {
+      for (const [key, b] of openBreakers) lines.push(`- 🔌 Circuit breaker aberto: ${key} até ${b.openUntil} (${b.lastError || ''})`);
+    } else {
+      lines.push('- Circuit breakers: nenhum aberto');
+    }
+    void monthKey;
+  } catch { /* relatório segue sem uso externo */ }
   const switches = getLlmSwitchLog();
   if (switches.length) {
     lines.push('', '## Trocas de provedor LLM', '');
@@ -68,8 +90,21 @@ export function writeHealthReport(outcomes: BatchCandidateOutcome[] = []): void 
 
 /** Alerta de falha: issue no GitHub se houver token/permissão; senão arquivo versionado. */
 export async function raiseFailureAlert(outcomes: BatchCandidateOutcome[]): Promise<void> {
-  const failures = outcomes.filter((o) => !o.success);
+  // Só falhas de verdade: adiamento adaptativo (deferred) não alerta —
+  // o sistema se adaptou, não há nada para o Arthur fazer.
+  const failures = outcomes.filter((o) => !o.success && !o.deferred);
   if (!failures.length) return;
+  // Cooldown persistido por assinatura: o cron roda a cada 20 min e a
+  // mesma falha não pode virar 72 issues/dia (limite da API do GitHub
+  // com GITHUB_TOKEN é 1.000 req/h por repo; o problema aqui é ruído).
+  const fingerprint = failures.map((f) => f.conceptName).sort().join('|');
+  const ledger = getUsageLedger();
+  const cooldownMs = parseInt(process.env.GRIMOAR_ALERT_COOLDOWN_MS || String(6 * 3600_000), 10);
+  if (ledger.alertInCooldown(fingerprint, cooldownMs)) {
+    console.log(`[Observabilidade]: Alerta repetido em cooldown (${fingerprint}); não criando nova issue.`);
+    return;
+  }
+  ledger.recordAlert(fingerprint);
   const title = `[Curador] Falha na rodada: ${failures.map((f) => f.conceptName).join(', ')}`;
   const body = [
     'A rodada do curador autônomo falhou para:',
@@ -83,11 +118,11 @@ export async function raiseFailureAlert(outcomes: BatchCandidateOutcome[]): Prom
   const repo = process.env.GITHUB_REPO || 'arthuraef/design-grimoar';
   if (token) {
     try {
-      const response = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+      const response = await fetchWithTimeout(fetch, `https://api.github.com/repos/${repo}/issues`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, body, labels: ['curador'] }),
-      });
+      }, 15000);
       if (response.ok) {
         console.log('[Observabilidade]: Issue de alerta criada no GitHub.');
         return;

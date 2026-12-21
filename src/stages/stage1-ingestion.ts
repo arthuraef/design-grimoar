@@ -42,6 +42,7 @@ export async function scrapeUrlWithFirecrawl(
   }
 
   const response = await fetch(endpoint, {
+    signal: AbortSignal.timeout(90000),
     method: 'POST',
     headers,
     body: JSON.stringify({

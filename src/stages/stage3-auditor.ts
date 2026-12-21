@@ -35,6 +35,7 @@ export async function runAcademicAuditor(
   const endpoint = baseUrl.endsWith('/') ? `${baseUrl}chat/completions` : `${baseUrl}/chat/completions`;
 
   const response = await fetch(endpoint, {
+    signal: AbortSignal.timeout(90000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -2,6 +2,8 @@ import { SynthesizerService, SynthesizerInput, CorrectionFeedback } from './plug
 import { AcademicValidatorService, AcademicAuditResult } from './plugin-academic-validator/validator.js';
 import { validateVerbete, VerbeteFrontmatter, ValidationResult } from '../schema.js';
 import { SemanticIntegrityGate, SemanticIntegrityResult } from './semantic-integrity-gate.js';
+import { isDeferredError } from '../utils/resiliencia.js';
+import { isTransientInfraError } from '../utils/dead-letter-queue.js';
 
 export interface LoopAttemptRecord {
   attempt: number;
@@ -53,6 +55,11 @@ export class VerificationLoopController {
     this.maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   }
 
+  /** Adaptação de ritmo: perto do orçamento de LLM, menos tentativas. */
+  setMaxAttempts(n: number): void {
+    this.maxAttempts = Math.max(1, n);
+  }
+
   /**
    * Executa o loop de refinamento e verificação
    */
@@ -73,6 +80,12 @@ export class VerificationLoopController {
       try {
         auditResult = await this.validator.validate(draftMarkdown);
       } catch (err: any) {
+        // Auditor fora do ar / cota / adiamento adaptativo NÃO é defeito
+        // do rascunho: re-sintetizar queimaria outra chamada do
+        // lexicógrafo à toa. Propaga e o candidato volta à fila.
+        if (isDeferredError(err) || isTransientInfraError(String(err.message || err))) {
+          throw err;
+        }
         const failureReason = `Erro ao executar auditoria: ${err.message}`;
         console.warn(`❌ [Tentativa ${attempt}]: ${failureReason}`);
 

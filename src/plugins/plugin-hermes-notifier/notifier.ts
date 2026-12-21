@@ -1,4 +1,5 @@
 import { PublishResult } from '../plugin-publisher/publisher.js';
+import { fetchWithTimeout } from '../../utils/resiliencia.js';
 import { VerbeteFrontmatter } from '../../schema.js';
 
 export interface StepCompletionNotificationPayload {
@@ -86,7 +87,7 @@ export class HermesNotifierService {
 
     // 1. Tentar acionar o endpoint HTTP do Hermes Agent
     try {
-      const response = await fetch(this.hermesApiUrl, {
+      const response = await fetchWithTimeout(fetch, this.hermesApiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -102,7 +103,7 @@ export class HermesNotifierService {
             academicAnchors: payload.academicAnchors || payload.frontmatter.academic_anchors,
           },
         }),
-      });
+      }, parseInt(process.env.NOTIFIER_TIMEOUT_MS || '10000', 10));
 
       if (response.ok) {
         delivered = true;
@@ -116,14 +117,14 @@ export class HermesNotifierService {
     if (!delivered && this.webhookUrl) {
       targetEndpoint = this.webhookUrl;
       try {
-        const response = await fetch(this.webhookUrl, {
+        const response = await fetchWithTimeout(fetch, this.webhookUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             content: formattedMessage,
             text: formattedMessage,
           }),
-        });
+        }, parseInt(process.env.NOTIFIER_TIMEOUT_MS || '10000', 10));
 
         if (response.ok) {
           delivered = true;

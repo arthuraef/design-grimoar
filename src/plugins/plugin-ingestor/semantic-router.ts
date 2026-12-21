@@ -3,6 +3,7 @@ import path from 'node:path';
 import pg from 'pg';
 import { toSql } from 'pgvector/pg';
 import { embedLocal, LocalVectorStore } from '../../utils/local-embeddings.js';
+import { fetchWithTimeout, getUsageLedger, parseRetryAfterMs } from '../../utils/resiliencia.js';
 
 const { Pool } = pg;
 
@@ -94,57 +95,61 @@ export class SemanticRouter {
       console.warn('[SemanticRouter]: Embedding local indisponível; tentando API configurada (se houver) e depois fallback lexical seguro.');
     }
 
-    // 1. Cliente HTTP Real para Embeddings (OpenAI / Endpoint compatível)
+    // 1. Cliente HTTP Real para Embeddings (OpenAI / Endpoint compatível),
+    // só como reserva e com orçamento/cooldown próprios: API de
+    // embeddings fora do ar ou sem cota degrada para o vetor lexical,
+    // nunca bloqueia a fila nem derruba a rodada.
     if (this.embeddingApiKey) {
-      const endpoint = this.embeddingBaseUrl.endsWith('/')
-        ? `${this.embeddingBaseUrl}embeddings`
-        : `${this.embeddingBaseUrl}/embeddings`;
-
-      try {
-        const payload: Record<string, any> = {
-          model: this.embeddingModel,
-          input: truncatedText,
-        };
-
-        // Envia dimensions quando configurado (compatível com OpenAI text-embedding-3 e Google Gemini embedding-001)
-        if (
-          this.embeddingDimensions &&
-          (this.embeddingModel.includes('text-embedding-3') ||
-            this.embeddingModel.includes('gemini') ||
-            this.embeddingModel.includes('embedding'))
-        ) {
-          payload.dimensions = this.embeddingDimensions;
-        }
-
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.embeddingApiKey}`,
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (!response.ok) {
-          const errBody = await response.text();
-          throw new Error(`HTTP ${response.status}: ${errBody}`);
-        }
-
-        const data: any = await response.json();
-        const embedding = data.data?.[0]?.embedding;
-        if (Array.isArray(embedding) && embedding.length > 0) {
-          if (this.embeddingDimensions && embedding.length > this.embeddingDimensions) {
-            return embedding.slice(0, this.embeddingDimensions);
+      const ledger = getUsageLedger();
+      const budget = ledger.checkEmbeddingApiBudget();
+      if (ledger.isBreakerOpen('embedding-api') || !budget.allowed) {
+        console.warn(`[SemanticRouter]: API de embeddings em cooldown/orçamento (${budget.reason || 'circuit breaker aberto'}); usando vetor lexical.`);
+      } else {
+        const endpoint = this.embeddingBaseUrl.endsWith('/')
+          ? `${this.embeddingBaseUrl}embeddings`
+          : `${this.embeddingBaseUrl}/embeddings`;
+        try {
+          const payload: Record<string, any> = { model: this.embeddingModel, input: truncatedText };
+          if (
+            this.embeddingDimensions &&
+            (this.embeddingModel.includes('text-embedding-3') ||
+              this.embeddingModel.includes('gemini') ||
+              this.embeddingModel.includes('embedding'))
+          ) {
+            payload.dimensions = this.embeddingDimensions;
           }
-          return embedding;
+          ledger.recordEmbeddingApiCall();
+          const response = await fetchWithTimeout(fetch, endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.embeddingApiKey}` },
+            body: JSON.stringify(payload),
+          }, parseInt(process.env.EMBEDDING_API_TIMEOUT_MS || '30000', 10));
+          if (!response.ok) {
+            const errBody = await response.text();
+            const retryAfterMs = parseRetryAfterMs(
+              typeof (response as any).headers?.get === 'function' ? (response as any).headers.get('retry-after') : null,
+              errBody
+            );
+            if ([402, 408, 429, 500, 502, 503, 504].includes(response.status)) {
+              ledger.recordBreakerFailure('embedding-api', `HTTP ${response.status}: ${errBody.slice(0, 200)}`, {
+                retryAfterMs,
+                forceOpenMs: response.status === 402 || response.status === 429 ? (retryAfterMs ?? 3600_000) : undefined,
+              });
+            }
+            throw new Error(`HTTP ${response.status}: ${errBody}`);
+          }
+          const data: any = await response.json();
+          const embedding = data.data?.[0]?.embedding;
+          if (Array.isArray(embedding) && embedding.length > 0) {
+            ledger.recordBreakerSuccess('embedding-api');
+            if (this.embeddingDimensions && embedding.length > this.embeddingDimensions) {
+              return embedding.slice(0, this.embeddingDimensions);
+            }
+            return embedding;
+          }
+        } catch (err: any) {
+          console.warn(`[SemanticRouter]: API de embeddings indisponível (${err.message}); degradando para vetor lexical + trava anti-duplicação.`);
         }
-      } catch (err: any) {
-        if (!this.allowFallback) {
-          throw new Error(
-            `[SemanticRouter]: Falha crítica ao gerar embeddings via API real (${this.embeddingBaseUrl}): ${err.message}`
-          );
-        }
-        console.warn(`[SemanticRouter]: Erro ao gerar embedding real (${err.message}). Utilizando fallback determinístico de teste.`);
       }
     } else if (!this.allowFallback) {
       console.warn('[SemanticRouter]: Sem chave de API de embeddings; usando vetor lexical determinístico (trava anti-duplicação segue protegendo conceitos conhecidos).');

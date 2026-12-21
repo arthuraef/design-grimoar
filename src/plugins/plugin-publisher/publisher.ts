@@ -8,6 +8,7 @@ import { VerbeteFrontmatter, MANDATORY_SECTIONS, extractFrontmatterAndBody, vali
 import { SemanticRouter } from '../plugin-ingestor/semantic-router.js';
 import { EmbeddingsCache, CachedSectionEmbedding } from '../../utils/embeddings-cache.js';
 import { embedLocal, LocalVectorStore } from '../../utils/local-embeddings.js';
+import { withExponentialBackoff } from '../../utils/retry.js';
 
 const execFileAsync = promisify(execFile);
 const { Pool } = pg;
@@ -312,6 +313,10 @@ export class PublisherService {
     if (fs.existsSync(failedUrlsFile)) {
       filesToCommit.push(failedUrlsFile);
     }
+    const usageFile = path.resolve('taxonomia/.uso-externo.json');
+    if (fs.existsSync(usageFile)) {
+      filesToCommit.push(usageFile);
+    }
     const { commitHash, commitMessage, pushed } = await this.commitAndPush(filesToCommit, frontmatter);
 
     // 4. Atualização no Banco de Dados Relacional e Vetorial (pgvector)
@@ -406,11 +411,30 @@ export class PublisherService {
       ? `https://x-access-token:${this.githubToken}@github.com/${repo.replace(/^\//, '')}.git`
       : 'origin';
 
-    // Sincronização prévia antes do push para evitar non-fast-forward
-    await this.syncRemoteBeforePush(pushTarget);
-
-    console.log(`[Publisher - Git]: Enviando push para origin/${this.githubBranch}...`);
-    await execFileAsync('git', ['push', pushTarget, this.githubBranch]);
+    // Push com retentativa adaptativa: corrida com o curador/commit
+    // humano (non-fast-forward) ou falha transitória de rede re-sincroniza
+    // (fetch + rebase autostash) e tenta de novo com backoff+jitter, em
+    // vez de perder o estado da rodada.
+    await withExponentialBackoff(
+      async () => {
+        await this.syncRemoteBeforePush(pushTarget);
+        console.log(`[Publisher - Git]: Enviando push para origin/${this.githubBranch}...`);
+        try {
+          await execFileAsync('git', ['push', pushTarget, this.githubBranch], { timeout: 120000 });
+        } catch (err: any) {
+          const detail = `${err.message} ${err.stderr || ''}`;
+          throw new Error(`git push falhou: ${detail.slice(0, 400)}`);
+        }
+      },
+      {
+        maxRetries: 3,
+        initialDelayMs: 2000,
+        maxDelayMs: 20000,
+        shouldRetry: (err: any) =>
+          /non-fast-forward|fetch first|rejected|timed out|timeout|connection|network|503|502|429|rate limit/i.test(String(err?.message || err)),
+      },
+      'Publisher git push'
+    );
     console.log('[Publisher - Git]: Push remoto concluído com sucesso.');
     return true;
   }
@@ -424,7 +448,7 @@ export class PublisherService {
    * Sem mudanças, nenhum commit (vazio) é feito.
    */
   public async persistQueueState(): Promise<{ committed: boolean; pushed: boolean; commitHash?: string }> {
-    const stateFiles = ['taxonomia/.processed-urls.json', 'taxonomia/.failed-urls.json', 'taxonomia/.embeddings-local.json', 'taxonomia/fila.json', 'taxonomia/RELATORIO-SAUDE.md', 'taxonomia/.alertas.md'].filter((rel) =>
+    const stateFiles = ['taxonomia/.processed-urls.json', 'taxonomia/.failed-urls.json', 'taxonomia/.embeddings-local.json', 'taxonomia/.uso-externo.json', 'taxonomia/fila.json', 'taxonomia/RELATORIO-SAUDE.md', 'taxonomia/.alertas.md'].filter((rel) =>
       fs.existsSync(path.resolve(rel))
     );
     if (stateFiles.length === 0) {
