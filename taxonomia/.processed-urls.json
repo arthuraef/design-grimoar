@@ -21,7 +21,8 @@
     "https://lawsofux.com/aesthetic-usability-effect/",
     "https://www.nngroup.com/articles/aesthetic-usability-effect/",
     "https://developer.apple.com/design/human-interface-guidelines/feedback",
-    "https://m3.material.io/foundations/design-tokens/overview"
+    "https://m3.material.io/foundations/design-tokens/overview",
+    "https://developer.apple.com/design/human-interface-guidelines/spatial-layout"
   ],
   "history": [
     {
@@ -177,6 +178,13 @@
       "title": "Design Tokens",
       "sourceId": "material-design",
       "processedAt": "2026-12-19T12:06:12.722Z"
+    },
+    {
+      "url": "https://developer.apple.com/design/human-interface-guidelines/spatial-layout",
+      "slug": "spatial-layout",
+      "title": "Spatial Layout",
+      "sourceId": "apple-hig",
+      "processedAt": "2026-12-21T19:30:40.547Z"
     }
   ]
 }
