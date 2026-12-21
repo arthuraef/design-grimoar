@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { validateVerbete } from '../schema.js';
 import { DeadLetterQueue } from './dead-letter-queue.js';
-import { loadFila, selectNextCandidates, quarantineKey } from './fila.js';
+import { loadFila, selectNextCandidates, quarantineKey, markCandidateConcluido } from './fila.js';
 import { atomicWriteJsonSync } from './resiliencia.js';
 
 export interface ProcessedUrlEntry {
@@ -315,6 +315,10 @@ export class ProcessedUrlsTracker {
       this.saveState();
       console.log(`[UrlTracker]: URL registrada como processada: ${url}`);
     }
+    // Saída definitiva da fila editorial, mesmo com título divergente.
+    if (markCandidateConcluido(url)) {
+      console.log(`[UrlTracker]: Candidato marcado como concluído na fila: ${url}`);
+    }
   }
 
   public getNextUnprocessedCandidate(): CandidateSource | null {
@@ -333,6 +337,7 @@ export class ProcessedUrlsTracker {
     if (fila) {
       const selection = selectNextCandidates(fila, batchSize, {
         isQuarantined: (key) => this.dlq.isQuarantined(key),
+        isProcessedUrl: (url) => this.isProcessed(url),
       });
       if (selection.barradosPorDuplicacao.length > 0) {
         console.log(`🛡️ [Trava anti-duplicação]: Conceitos já publicados barrados: ${selection.barradosPorDuplicacao.join(', ')}`);

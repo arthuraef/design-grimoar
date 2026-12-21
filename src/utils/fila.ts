@@ -81,10 +81,15 @@ export function selectNextCandidates(
     conceptLock?: ConceptLock;
     isQuarantined?: (key: string) => boolean;
     publishedCounts?: Map<string, number>;
+    /** URL já processada/publicada: candidato sai da fila mesmo se o
+     * título publicado divergir do conceito (ex.: Feedback & Haptics
+     * publicado como System Feedback republicava em loop). */
+    isProcessedUrl?: (url: string) => boolean;
   } = {}
 ): NextCandidatesResult {
   const lock = options.conceptLock ?? new ConceptLock();
   const isQuarantined = options.isQuarantined ?? (() => false);
+  const isProcessedUrl = options.isProcessedUrl ?? (() => false);
   const counts = new Map(options.publishedCounts ?? publishedCountByDomain());
   const candidates: FilaCandidate[] = [];
   const barrados: string[] = [];
@@ -98,6 +103,10 @@ export function selectNextCandidates(
     for (const candidate of domain.candidatos) {
       if (candidate.status === 'concluido') continue;
       if (candidate.status === 'fonte-pendente-verificacao' || !candidate.url) continue;
+      if (isProcessedUrl(candidate.url)) {
+        barrados.push(candidate.conceito);
+        continue;
+      }
       if (lock.isPublished(candidate.conceito)) {
         barrados.push(candidate.conceito);
         continue;
@@ -148,4 +157,34 @@ export function filaSummary(fila: Fila): Array<{ dominio: string; total: number;
     pendentes: d.candidatos.filter((c) => c.status === 'pendente').length,
     fontePendente: d.candidatos.filter((c) => c.status === 'fonte-pendente-verificacao').length,
   }));
+}
+
+/**
+ * Marca o candidato da URL como concluído na fila versionada. Sem isto,
+ * conceito publicado com título divergente nunca saía da fila e era
+ * republicado a cada rodada, travando a população dos outros domínios.
+ * Retorna true se algo mudou.
+ */
+export function markCandidateConcluido(
+  url: string,
+  filaPath: string = path.resolve('taxonomia/fila.json')
+): boolean {
+  const fila = loadFila(filaPath);
+  if (!fila) return false;
+  const clean = (u: string) => u.trim().toLowerCase().replace(/\/+$/, '');
+  let changed = false;
+  for (const domain of fila.dominios) {
+    for (const candidate of domain.candidatos) {
+      if (candidate.url && clean(candidate.url) === clean(url) && candidate.status !== 'concluido') {
+        candidate.status = 'concluido';
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    const tmp = `${filaPath}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(fila, null, 2) + '\n', 'utf-8');
+    fs.renameSync(tmp, filaPath);
+  }
+  return changed;
 }

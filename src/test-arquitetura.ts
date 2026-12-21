@@ -41,6 +41,20 @@ async function main() {
   assert.ok(next.candidates[0].conceito.length > 0, 'próximo candidato existe (nome muda conforme a fila viva)');
   const lote = selectNextCandidates(fila!, 5, {});
   assert.ok(new Set(lote.candidates.map((c) => c.dominio)).size >= 3, 'rodízio equilibrado: lote espalha entre domínios');
+  // Regressão 21/12: URL já processada sai da fila mesmo com título
+  // divergente (Feedback & Haptics publicado como System Feedback em
+  // loop travava os domínios vazios).
+  const semProcessados = selectNextCandidates(fila!, 8, {
+    isProcessedUrl: (url) => url.includes('apple.com/design/human-interface-guidelines/feedback'),
+  });
+  assert.ok(
+    !semProcessados.candidates.some((c) => c.conceito === 'Feedback & Haptics'),
+    'candidato com URL processada nunca é reselecionado'
+  );
+  const feedback = fila!.dominios
+    .find((d) => d.dominio === '03-ui-visual-design')!
+    .candidatos.find((c) => c.conceito === 'Feedback & Haptics')!;
+  assert.strictEqual(feedback.status, 'concluido', 'Feedback & Haptics concluído na fila viva');
   const domain07 = fila!.dominios.find((d) => d.dominio === '07-ia-e-design');
   assert.strictEqual(domain07?.candidatos.length, 20, 'domínio 07 com 20 candidatos');
   console.log('✅ Fase 2/3: fila por domínio, trava e Domínio 07');

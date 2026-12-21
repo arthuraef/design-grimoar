@@ -157,7 +157,7 @@
           "sourceId": "lawsofux",
           "dominio": "03-ui-visual-design",
           "subdominio": "fundamentos-visuais",
-          "status": "pendente"
+          "status": "concluido"
         },
         {
           "conceito": "Feedback & Haptics",
@@ -166,7 +166,7 @@
           "sourceId": "apple-hig",
           "dominio": "03-ui-visual-design",
           "subdominio": "04-microinteracoes-e-motion",
-          "status": "pendente"
+          "status": "concluido"
         },
         {
           "conceito": "Spatial Layout",
@@ -198,7 +198,7 @@
           "sourceId": "material-design",
           "dominio": "04-design-systems",
           "subdominio": "01-design-tokens",
-          "status": "pendente"
+          "status": "concluido"
         },
         {
           "conceito": "Elevation and Surface Light",
