@@ -22,7 +22,8 @@
     "https://www.nngroup.com/articles/aesthetic-usability-effect/",
     "https://developer.apple.com/design/human-interface-guidelines/feedback",
     "https://m3.material.io/foundations/design-tokens/overview",
-    "https://developer.apple.com/design/human-interface-guidelines/spatial-layout"
+    "https://developer.apple.com/design/human-interface-guidelines/spatial-layout",
+    "https://m3.material.io/styles/motion/overview"
   ],
   "history": [
     {
@@ -185,6 +186,13 @@
       "title": "Spatial Layout",
       "sourceId": "apple-hig",
       "processedAt": "2026-12-21T19:30:40.547Z"
+    },
+    {
+      "url": "https://m3.material.io/styles/motion/overview",
+      "slug": "physics-based-motion-system",
+      "title": "Physics-Based Motion System",
+      "sourceId": "material-design",
+      "processedAt": "2026-12-22T01:54:12.237Z"
     }
   ]
 }
