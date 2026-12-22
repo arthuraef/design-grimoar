@@ -25,7 +25,8 @@
     "https://developer.apple.com/design/human-interface-guidelines/spatial-layout",
     "https://m3.material.io/styles/motion/overview",
     "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
-    "https://www.interaction-design.org/literature/topics/artificial-intelligence"
+    "https://www.interaction-design.org/literature/topics/artificial-intelligence",
+    "https://ixdf.org/literature/topics/ai"
   ],
   "history": [
     {
@@ -209,6 +210,13 @@
       "title": "Artificial Intelligence (AI)",
       "sourceId": "ixdf",
       "processedAt": "2026-12-22T16:18:46.998Z"
+    },
+    {
+      "url": "https://ixdf.org/literature/topics/ai",
+      "slug": "artificial-intelligence-ai",
+      "title": "Artificial Intelligence (AI)",
+      "sourceId": "existing-file",
+      "processedAt": "2026-11-06T00:00:00Z"
     }
   ]
 }
