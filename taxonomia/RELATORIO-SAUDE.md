@@ -1,8 +1,8 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-22T16:18:50.641Z pela rodada do curador.
+Gerado em 2026-12-22T21:35:44.474Z pela rodada do curador.
 
-Verbetes únicos publicados: **20**
+Verbetes únicos publicados: **21**
 
 ## Fila editorial por domínio
 
@@ -12,7 +12,7 @@ Verbetes únicos publicados: **20**
 | 02-ux-interaction-design | 7 | 1 | 6 | 0 |
 | 03-ui-visual-design | 4 | 4 | 0 | 0 |
 | 04-design-systems | 4 | 1 | 3 | 0 |
-| 05-product-design-strategy | 7 | 0 | 5 | 2 |
+| 05-product-design-strategy | 7 | 1 | 4 | 2 |
 | 06-designops-engineering | 2 | 1 | 1 | 0 |
 | 07-ia-e-design | 20 | 1 | 8 | 11 |
 
@@ -35,22 +35,11 @@ Erros: [Frontmatter.academic_anchors] Required
 
 ## Última rodada
 
-- ❌ Ethical Design & Dark Patterns (https://uxpodcast.com/310-ethical-design/): [VibeVoice ASR]: Falha na transcrição do áudio em produção: Command failed: python3 /home/runner/work/design-grimoar/design-grimoar/scripts/vibevoice_transcribe.py https://uxpodcast.com/310-ethical-design/
-{"status": "error", "message": "Nenhum motor de ASR dispon\u00edvel em produ\u00e7\u00e3o. Con
-- ❌ Design System Maturity Model (https://designsystemsrepo.com/design-system-maturity-model/): timeout de 90000ms ao chamar generativelanguage.googleapis.com (fetch abortado)
-- ✅ Large Language Models (LLMs) (https://www.interaction-design.org/literature/topics/artificial-intelligence)
+- ✅ User Interviews (https://www.nngroup.com/articles/user-interviews/)
 
 ## Uso externo e adaptação (orçamentos internos)
 
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 9 chamada(s) hoje (dia do Pacífico)
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 9 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 10 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 10 chamada(s) hoje (dia do Pacífico)
 - Firecrawl: 4/700 créditos do orçamento interno mensal
 - Circuit breakers: nenhum aberto
-
-## Trocas de provedor LLM
-
-- 2026-12-22T16:15:07.477Z Auditor Acadêmico: academic_auditor-principal/gemini-3.5-flash-lite → academic_auditor-modelo-reserva/gemini-3.5-flash ([Auditor Acadêmico API Error HTTP 503 via academic_auditor-principal/gemini-3.5-flash-lite]: [{
-  "error": {
-    "code": 503,
-    "message": "This model is curr)
-- 2026-12-22T16:18:21.973Z Lexicógrafo: lexicographer-principal/gemini-3.5-flash → lexicographer-modelo-reserva/gemini-3.5-flash-lite (timeout de 90000ms ao chamar generativelanguage.googleapis.com (fetch abortado))
