@@ -23,7 +23,8 @@
     "https://developer.apple.com/design/human-interface-guidelines/feedback",
     "https://m3.material.io/foundations/design-tokens/overview",
     "https://developer.apple.com/design/human-interface-guidelines/spatial-layout",
-    "https://m3.material.io/styles/motion/overview"
+    "https://m3.material.io/styles/motion/overview",
+    "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
   ],
   "history": [
     {
@@ -193,6 +194,13 @@
       "title": "Physics-Based Motion System",
       "sourceId": "material-design",
       "processedAt": "2026-12-22T01:54:12.237Z"
+    },
+    {
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+      "slug": "modal-dialog-pattern",
+      "title": "Modal Dialog Pattern",
+      "sourceId": "design-systems-repo",
+      "processedAt": "2026-12-22T08:41:42.804Z"
     }
   ]
 }
