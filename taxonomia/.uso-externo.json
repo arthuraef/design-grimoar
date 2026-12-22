@@ -2,31 +2,32 @@
   "version": 1,
   "llmCallsByDay": {
     "2026-12-21": {
-      "generativelanguage.googleapis.com/gemini-3.5-flash": 4,
-      "generativelanguage.googleapis.com/gemini-3.5-flash-lite": 4
+      "generativelanguage.googleapis.com/gemini-3.5-flash": 6,
+      "generativelanguage.googleapis.com/gemini-3.5-flash-lite": 6
     }
   },
   "firecrawlCreditsByMonth": {
-    "2026-12": 2
+    "2026-12": 3
   },
   "embeddingApiCallsByMonth": {},
   "breakers": {
     "llm:generativelanguage.googleapis.com/gemini-3.5-flash": {
       "consecutiveFailures": 0,
-      "updatedAt": "2026-12-21T19:30:24.995Z"
+      "updatedAt": "2026-12-22T01:53:58.731Z"
     },
     "llm:generativelanguage.googleapis.com/gemini-3.5-flash-lite": {
       "consecutiveFailures": 0,
-      "updatedAt": "2026-12-21T19:30:38.136Z"
+      "updatedAt": "2026-12-22T01:54:09.647Z"
     }
   },
   "lastCallAt": {
-    "firecrawl": "2026-12-21T19:29:31.600Z",
-    "llm:generativelanguage.googleapis.com/gemini-3.5-flash": "2026-12-21T19:30:03.386Z",
-    "llm:generativelanguage.googleapis.com/gemini-3.5-flash-lite": "2026-12-21T19:30:24.996Z"
+    "firecrawl": "2026-12-22T01:52:22.826Z",
+    "llm:generativelanguage.googleapis.com/gemini-3.5-flash": "2026-12-22T01:53:12.845Z",
+    "llm:generativelanguage.googleapis.com/gemini-3.5-flash-lite": "2026-12-22T01:53:58.732Z"
   },
   "hostLastFetchAt": {
-    "developer.apple.com": "2026-12-21T19:29:31.484Z"
+    "developer.apple.com": "2026-12-21T19:29:31.484Z",
+    "m3.material.io": "2026-12-22T01:52:22.583Z"
   },
   "alertCooldowns": {}
 }
