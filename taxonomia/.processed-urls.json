@@ -24,7 +24,8 @@
     "https://m3.material.io/foundations/design-tokens/overview",
     "https://developer.apple.com/design/human-interface-guidelines/spatial-layout",
     "https://m3.material.io/styles/motion/overview",
-    "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "https://www.interaction-design.org/literature/topics/artificial-intelligence"
   ],
   "history": [
     {
@@ -201,6 +202,13 @@
       "title": "Modal Dialog Pattern",
       "sourceId": "design-systems-repo",
       "processedAt": "2026-12-22T08:41:42.804Z"
+    },
+    {
+      "url": "https://www.interaction-design.org/literature/topics/artificial-intelligence",
+      "slug": "artificial-intelligence-ai",
+      "title": "Artificial Intelligence (AI)",
+      "sourceId": "ixdf",
+      "processedAt": "2026-12-22T16:18:46.998Z"
     }
   ]
 }
