@@ -69,6 +69,20 @@
           "timestamp": "2026-12-22T16:12:54.854Z"
         }
       ]
+    },
+    "https://designsystemsrepo.com/design-system-maturity-model/#design system maturity model": {
+      "url": "https://designsystemsrepo.com/design-system-maturity-model/#Design System Maturity Model",
+      "sourceId": "design-systems-repo",
+      "attempts": 0,
+      "quarantined": false,
+      "lastError": "timeout de 90000ms ao chamar generativelanguage.googleapis.com (fetch abortado)",
+      "history": [
+        {
+          "attempt": 0,
+          "error": "timeout de 90000ms ao chamar generativelanguage.googleapis.com (fetch abortado)",
+          "timestamp": "2026-12-22T16:16:42.481Z"
+        }
+      ]
     }
   }
 }
