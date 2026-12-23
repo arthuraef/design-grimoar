@@ -1,6 +1,6 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-23T01:45:38.230Z pela rodada do curador.
+Gerado em 2026-12-23T08:33:18.569Z pela rodada do curador.
 
 Verbetes únicos publicados: **22**
 
@@ -35,11 +35,21 @@ Erros: [Frontmatter.academic_anchors] Required
 
 ## Última rodada
 
-- ✅ Usability Testing (https://www.nngroup.com/articles/usability-testing-101/)
+- ❌ Card Sorting (https://www.nngroup.com/articles/card-sorting-definition/): [Lexicógrafo]: todos os provedores LLM indisponíveis agora ([Lexicógrafo API Error HTTP 503 via lexicographer-modelo-reserva/gemini-3.5-flash-lite]: [{
+  "error": {
+    "code": 503,
+    "message": "This model is currently experiencing high demand. Spikes in de). Rodada adiada para a próxima janela; 
 
 ## Uso externo e adaptação (orçamentos internos)
 
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 11 chamada(s) hoje (dia do Pacífico)
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 11 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 2 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 2 chamada(s) hoje (dia do Pacífico)
 - Firecrawl: 4/700 créditos do orçamento interno mensal
 - Circuit breakers: nenhum aberto
+
+## Trocas de provedor LLM
+
+- 2026-12-23T08:33:09.412Z Lexicógrafo: lexicographer-principal/gemini-3.5-flash → lexicographer-modelo-reserva/gemini-3.5-flash-lite ([Lexicógrafo API Error HTTP 503 via lexicographer-principal/gemini-3.5-flash]: [{
+  "error": {
+    "code": 503,
+    "message": "This model is currently experien)
