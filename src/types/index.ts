@@ -2,22 +2,9 @@ import { VerbeteFrontmatter } from '../schema.js';
 
 export interface IngestionPayload {
   sourceUrl?: string;
-  sourceType: 'web' | 'audio' | 'pdf' | 'manual';
+  sourceType: 'web' | 'manual';
   rawContent: string;
   metadata?: Record<string, any>;
-}
-
-export interface LexicographerInput {
-  mode: 'CREATE' | 'MERGE';
-  sourceContent: string;
-  currentVerbete?: string;
-}
-
-export interface AcademicAuditResult {
-  status: 'APPROVED' | 'REJECTED';
-  academic_anchor_added: string[];
-  audited_markdown: string;
-  critique?: string;
 }
 
 export interface PipelineExecutionResult {
@@ -25,5 +12,9 @@ export interface PipelineExecutionResult {
   stage: number;
   verbetePath?: string;
   frontmatter?: VerbeteFrontmatter;
+  prUrl?: string;
+  prNumero?: number;
   errors?: string[];
+  /** Adiamento adaptativo: não é falha, item continua 'pronta'. */
+  deferred?: boolean;
 }

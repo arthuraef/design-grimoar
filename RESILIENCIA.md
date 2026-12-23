@@ -15,9 +15,9 @@ adaptação esgota.
 | Groq free (alternativa, não recomendada) | Chat atual (gpt-oss-120b/20b, qwen3.8-27b): 30 req/min, 1.000 req/dia, **8.000 tokens/min**, 200.000 tokens/dia; llama-3.3-70b saiu do free em ago/2026 | console.groq.com/docs/rate-limits, conferido 21/12/2026 | Teto de tokens/min inviabiliza fonte longa + verbete numa chamada; por isso OpenRouter é a reserva. Código mantém suporte (`GROQ_API_KEY`, padrão `openai/gpt-oss-120b`, orçamento interno 24/dia) depois do OpenRouter na cadeia |
 | Cron do curador | `*/20` = 72 janelas/dia; cada verbete custa no mínimo 2 chamadas LLM (lexicógrafo + auditor) e até 6 com 3 tentativas de verificação | `.github/workflows/autonomous-curator.yml` + `src/plugins/verification-loop.ts` | O plano da rodada encolhe lote/tentativas ao aproximar do orçamento (≥70%: tentativas ≤2; ≥90%: lote 1 e 1 tentativa; 100%: rodada adiada, verde, sem gastar chamada). Auditor fora do ar não dispara re-síntese |
 | Firecrawl (reserva de ingestão) | Free: 1.000 créditos/mês, 1 crédito/página, 10 req/min em `/scrape`, 2 concorrentes; sem créditos, HTTP 402 | firecrawl.dev/pricing | Ingestão local é o caminho principal; orçamento interno de 700 créditos/mês (70% do teto; `FIRECRAWL_MONTHLY_CREDIT_BUDGET`), contador mensal persistido, timeout 60s, 402/429 abre circuit breaker e adia o candidato |
-| Sites-fonte (ingestão local) | robots.txt (Disallow/Crawl-delay), HTTP 429/503 com Retry-After, timeout e tamanho de resposta | RFC 9309 + comportamento dos hosts | Robots proibiu ⇒ não raspa **nem via Firecrawl**; crawl-delay e ritmo por host persistidos (espera curta espera, longa adia o candidato e a fila segue); 429/503 adia sem contornar via reserva; download com teto de bytes em streaming e timeout |
+| Sites-fonte (ingestão local) | robots.txt (Disallow/Crawl-delay), HTTP 429/503 com Retry-After, timeout e tamanho de resposta | RFC 9309 + comportamento dos hosts | Robots proibiu ⇒ não raspa **nem via Firecrawl**; crawl-delay e ritmo por host persistidos (espera curta espera, longa adia o item e a pauta segue); 429/503 adia sem contornar via reserva; download com teto de bytes em streaming e timeout |
 | Embeddings ONNX locais | Download do modelo (Hugging Face) pode demorar/falhar; cache do Actions tem 10 GB/repo e entradas sem uso por 7 dias são removidas | docs.github.com/actions/reference/limits | Timeout de carga 120s e de inferência 30s, cooldown de retentativa, degradação para similaridade lexical + trava anti-duplicação (nunca publica duplicata conhecida) |
-| API de embeddings (só se configurada) | Cota do provedor configurado | — | Orçamento interno mensal (200; `EMBEDDING_API_MONTHLY_BUDGET`), breaker próprio, timeout; falha degrada para vetor lexical, nunca bloqueia a fila |
+| API de embeddings (só se configurada) | Cota do provedor configurado | — | Orçamento interno mensal (200; `EMBEDDING_API_MONTHLY_BUDGET`), breaker próprio, timeout; falha degrada para vetor lexical, nunca bloqueia a pauta |
 | GitHub Actions | Repo público: minutos ilimitados em runner padrão; job até 6h; cron mínimo 5 min; schedule desativa após 60 dias sem atividade em repo público; cache 10 GB/repo | docs.github.com/actions/reference/limits | Timeout do job 30 min (workflow) + deadline interno de 22 min no código (`CURATOR_DEADLINE_MINUTES`): a rodada sempre termina por decisão própria com estado persistido; keep-alive já existia no workflow |
 | GitHub REST (issue de alerta) | `GITHUB_TOKEN`: 1.000 req/hora por repositório | docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api | No máximo 1 issue por rodada, só para falha de verdade (adiamento não alerta), cooldown persistido de 6h por assinatura, timeout 15s, fallback para arquivo |
 | GitHub Pages (deploy) | Site publicado ≤1 GB; banda soft 100 GB/mês; deploy com timeout de 10 min; soft 10 builds/hora não se aplica a workflow customizado | docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits | Deploy só quando há verbete novo (dispatch do curador); workflow preparado adiciona `paths-ignore` para commits só de estado e `timeout-minutes` |
@@ -36,9 +36,9 @@ adaptação esgota.
   para quarentena, não gera alerta, não avermelha o workflow.
   Escopo `global` (LLM/Firecrawl) encerra a rodada; escopo
   `candidato` (host) pula para o próximo do pool.
-- **Fila que nunca bloqueia**: pool de candidatos = lote + 4
-  (`CURATOR_CANDIDATE_POOL_EXTRA`); falha ou adiamento de um tenta o
-  próximo até completar o lote ou esgotar o pool.
+- **Pauta que nunca bloqueia**: item em quarentena por falhas
+  repetidas é pulado com registro e o próximo item pronto entra;
+  fonte inválida encerra sem LLM e pede troca de fonte na pauta.
 - **Circuit breaker persistido**: 3 falhas transitórias seguidas (ou
   Retry-After longo) abrem cooldown exponencial 30 min → 6h; a
   próxima rodada já nasce pulando o provedor fora.
@@ -46,9 +46,9 @@ adaptação esgota.
   "retry in 1h28m19s" do Gemini); cota (429/402) nunca é retentada no
   mesmo provedor.
 - **Timeout duro em toda chamada externa** (LLM 90s, Firecrawl 60s,
-  embeddings API 30s, notificação 10s, issue 15s, ASR 600s).
-- **Estado a cada passo**: DLQ/tracker/ledger com escrita atômica e
-  commit de estado após cada candidato.
+  embeddings API 30s, notificação 10s, issue/PR 15–30s, Crossref 10s).
+- **Estado a cada rodada**: DLQ/ledger/relatório com escrita atômica
+  e commit de estado ao fim da rodada diária (verbete só via PR).
 
 ## Variáveis de ajuste (sem tocar em código)
 
@@ -56,7 +56,6 @@ adaptação esgota.
 `GRIMOAR_LLM_TIMEOUT_MS`, `FIRECRAWL_MONTHLY_CREDIT_BUDGET`,
 `FIRECRAWL_TIMEOUT_MS`, `EMBEDDING_API_MONTHLY_BUDGET`,
 `GRIMOAR_BREAKER_THRESHOLD`, `GRIMOAR_ALERT_COOLDOWN_MS`,
-`CURATOR_DEADLINE_MINUTES`, `CURATOR_CANDIDATE_POOL_EXTRA`,
 `GRIMOAR_HOST_MIN_INTERVAL_MS`, `GRIMOAR_HOST_MAX_WAIT_MS`,
 `LOCAL_EMBEDDING_LOAD_TIMEOUT_MS`, `GRIMOAR_USAGE_STATE_PATH`.
 

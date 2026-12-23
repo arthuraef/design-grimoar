@@ -13,19 +13,6 @@ export interface WebSourceDefinition {
   description: string;
 }
 
-export interface AudioSourceDefinition {
-  id: string;
-  name: string;
-  feedUrl: string;
-  domain: OfficialDomain;
-  subdomain: string;
-  asrModel: string;
-  description: string;
-}
-
-/**
- * As 7 Fontes Canônicas Web do Design Grimoar
- */
 export const OFFICIAL_WEB_SOURCES: WebSourceDefinition[] = [
   {
     id: 'nngroup',
@@ -91,16 +78,3 @@ export const OFFICIAL_WEB_SOURCES: WebSourceDefinition[] = [
     description: 'Repositório de arquitetura de Design Systems, processos e acessibilidade W3C.',
   },
 ];
-
-/**
- * Fonte de Áudio: UXPodcast transcrito via VibeVoice ASR
- */
-export const OFFICIAL_AUDIO_SOURCE: AudioSourceDefinition = {
-  id: 'uxpodcast',
-  name: 'UXPodcast',
-  feedUrl: 'https://uxpodcast.com/feed/',
-  domain: '02-ux-interaction-design',
-  subdomain: '03-pesquisa-e-descoberta',
-  asrModel: 'Microsoft VibeVoice ASR (0.5B)',
-  description: 'Podcast líder sobre design centrado no usuário, negócios digitais e tecnologia.',
-};

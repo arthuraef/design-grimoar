@@ -1,12 +1,12 @@
 /**
- * Testes offline da reestruturação (fases 1, 2, 4 e 5):
- * ingestão local com fixture real, fila por domínio, trava
+ * Testes offline da reestruturação + redação:
+ * ingestão local com fixture real, banco de sugestões, trava
  * anti-duplicação, cadeia LLM e vetores locais.
  */
 import fs from 'node:fs';
 import assert from 'node:assert';
 import { extractArticleFromHtml, assessContentQuality, isPathAllowedByRobots } from './plugins/plugin-ingestor/local-scraper.js';
-import { loadFila, selectNextCandidates, forceFilaDomain, publishedCountByDomain } from './utils/fila.js';
+import { loadFila, filaSummary, publishedCountByDomain } from './utils/fila.js';
 import { ConceptLock, conceptKey } from './utils/concept-lock.js';
 import { buildProviderChain, callLlmChain } from './utils/llm-chain.js';
 import { DeadLetterQueue, isTransientInfraError } from './utils/dead-letter-queue.js';
@@ -29,56 +29,27 @@ async function main() {
   assert.strictEqual(isPathAllowedByRobots('User-agent: *\nDisallow: /admin', '/admin/x'), false);
   console.log('✅ Fase 1: ingestão local + robots + qualidade');
 
-  // Fase 2 — fila por domínio + trava
+  // Banco de sugestões + trava anti-duplicação (seleção automática
+  // desligada: quem decide é a pauta — ver test-redacao)
   const fila = loadFila();
-  assert.ok(fila, 'fila.json existe');
-  assert.strictEqual(fila!.dominios.length, 7, '7 domínios na fila');
+  assert.ok(fila, 'fila.json existe (banco de sugestões)');
+  assert.strictEqual(fila!.dominios.length, 7, '7 domínios no banco');
+  assert.ok(fila!.descricao?.includes('DESLIGADA'), 'banco documenta seleção desligada');
+  assert.ok(
+    fila!.dominios.flatMap((d) => d.candidatos).every((c) => !(c as any).isAudio && c.sourceId !== 'uxpodcast'),
+    'candidatos de podcast fora do banco (ASR removido)'
+  );
   const lock = new ConceptLock();
   assert.strictEqual(lock.isPublished("Fitts's Law"), true, 'Fitts barrado');
   assert.strictEqual(lock.isPublished('Peak-End Rule'), true, 'Peak-End barrado');
   assert.strictEqual(conceptKey('fittss-law'), conceptKey("Fitts's Law"), 'slug duplicado normalizado');
   assert.strictEqual(lock.isPublished('Mental Models'), true, 'plural barrado (Mental Model já publicado)');
-  const next = selectNextCandidates(fila!, 1, {});
   const counts = publishedCountByDomain();
-  const minCount = Math.min(...fila!.dominios.map((d) => counts.get(d.dominio) ?? 0));
-  assert.strictEqual(counts.get(next.dominioAtual!) ?? 0, minCount, 'equilíbrio: domínio menos populado primeiro');
-  assert.ok(next.candidates[0].conceito.length > 0, 'próximo candidato existe (nome muda conforme a fila viva)');
-  const lote = selectNextCandidates(fila!, 5, {});
-  assert.ok(new Set(lote.candidates.map((c) => c.dominio)).size >= 3, 'rodízio equilibrado: lote espalha entre domínios');
-  // Regressão 21/12: URL já processada sai da fila mesmo com título
-  // divergente (Feedback & Haptics publicado como System Feedback em
-  // loop travava os domínios vazios).
-  const semProcessados = selectNextCandidates(fila!, 8, {
-    isProcessedUrl: (url) => url.includes('apple.com/design/human-interface-guidelines/feedback'),
-  });
-  assert.ok(
-    !semProcessados.candidates.some((c) => c.conceito === 'Feedback & Haptics'),
-    'candidato com URL processada nunca é reselecionado'
-  );
-  const feedback = fila!.dominios
-    .find((d) => d.dominio === '03-ui-visual-design')!
-    .candidatos.find((c) => c.conceito === 'Feedback & Haptics')!;
-  assert.strictEqual(feedback.status, 'concluido', 'Feedback & Haptics concluído na fila viva');
+  assert.ok((counts.get('01-psicologia-cognitiva') ?? 0) >= 1, 'contagem única por domínio');
+  assert.strictEqual(filaSummary(fila!).length, 7, 'resumo do banco por domínio');
   const domain07 = fila!.dominios.find((d) => d.dominio === '07-ia-e-design');
-  assert.strictEqual(domain07?.candidatos.length, 20, 'domínio 07 com 20 candidatos');
-  // Regressão 23/12/2026: domínio do candidato da fila é a verdade.
-  // Candidato do 03 publica no 03 mesmo se o LLM disser 02 (era assim
-  // que User Interview/Usability Testing/AI caíam todos no 02).
-  const llmMd = '---\ntitle: "Spatial Layout"\nslug: "spatial-layout"\ndomain: "02-ux-interaction-design"\nsubdomain: "spatial-computing"\n---\n\ncorpo';
-  const forced = forceFilaDomain(
-    llmMd,
-    { domain: '02-ux-interaction-design', subdomain: 'spatial-computing' },
-    { dominio: '03-ui-visual-design', subdominio: 'layout-e-grade' }
-  );
-  assert.strictEqual(forced.changed, true, 'divergência LLM×fila detectada');
-  assert.strictEqual(forced.frontmatter.domain, '03-ui-visual-design', 'frontmatter forçado para o domínio da fila');
-  assert.strictEqual(forced.frontmatter.subdomain, 'layout-e-grade', 'subdomínio forçado para o da fila');
-  assert.ok(forced.markdown.includes('domain: "03-ui-visual-design"'), 'markdown reescrito com domínio da fila');
-  assert.ok(forced.markdown.includes('subdomain: "layout-e-grade"'), 'markdown reescrito com subdomínio da fila');
-  assert.ok(!forced.markdown.includes('02-ux-interaction-design'), 'domínio do LLM não sobra no arquivo');
-  const noop = forceFilaDomain(llmMd, { domain: '02-ux-interaction-design', subdomain: 'spatial-computing' }, undefined);
-  assert.strictEqual(noop.changed, false, 'sem candidato da fila, nada muda');
-  console.log('✅ Fase 2/3: fila por domínio, trava, Domínio 07 e domínio forçado da fila');
+  assert.strictEqual(domain07?.candidatos.length, 20, 'domínio 07 com 20 sugestões');
+  console.log('✅ Banco de sugestões + trava anti-duplicação (sem seleção automática)');
 
   // Fase 4 — vetores locais versionados
   const store = new LocalVectorStore();
@@ -151,7 +122,7 @@ async function main() {
   assert.ok(!stamped.markdown.includes('2026-11-06'), 'data do prompt não sobrevive');
   assert.ok(!stamped.markdown.includes('example.com'), 'fonte inventada não sobrevive');
   assert.ok(stamped.markdown.includes('https://m3.material.io/foundations/elevation/overview'), 'fonte ingerida gravada pelo código');
-  assert.strictEqual(stamped.frontmatter.audit.auditor, 'llm-auditor-v1', 'auditor nomeado honestamente');
+  assert.strictEqual(stamped.frontmatter.audit?.auditor, 'llm-auditor-v1', 'auditor nomeado honestamente');
   assert.strictEqual(stamped.frontmatter.created_at, '2026-12-23T20:00:00.000Z');
   assert.throws(() => assertPublishable({ ...fm, title: 'Material Design', sources: [] }, { conceito: 'Elevation and Surface Light' }), /diverge/);
   assert.throws(() => assertPublishable(fm, {}), /fixture/);
@@ -163,16 +134,17 @@ async function main() {
   const ratio = ledger.llmChainRatio([[{ baseUrl: base, model: 'gemini-3.5-flash' }, { baseUrl: base, model: 'gemini-3.5-flash-lite' }]]);
   assert.strictEqual(ratio, 0, 'cadeia usa o modelo livre da reserva');
   assert.strictEqual(adaptBatchPlan({ requestedBatch: 1, requestedMaxAttempts: 3, worstLlmRatio: ratio }).deferred, false, 'rodada não adia com reserva livre');
-  // Despublicados não voltam; Elevation voltou à fila
+  // Despublicados registrados no banco; Elevation já concluído
+  // (publicado depois de devolvido à fila em 23/12/2026).
   const fila2 = loadFila()!;
   const all = fila2.dominios.flatMap((d) => d.candidatos);
-  assert.strictEqual(all.find((c) => c.conceito === 'Elevation and Surface Light')?.status, 'pendente', 'Elevation devolvido à fila');
-  for (const nome of ['Cognitive Load', 'Laws of UX', 'Material Design', 'Feedback']) {
+  assert.strictEqual(all.find((c) => c.conceito === 'Elevation and Surface Light')?.status, 'concluido', 'Elevation concluído no banco');
+  for (const nome of ['Cognitive Load', 'Laws of UX', 'Feedback']) {
     assert.strictEqual(all.find((c) => c.conceito === nome)?.status, 'despublicado', nome + ' registrado despublicado');
   }
-  const sel = selectNextCandidates(fila2, 10, {});
-  assert.ok(!sel.candidates.some((c) => ['Cognitive Load', 'Laws of UX', 'Material Design', 'Feedback'].includes(c.conceito)), 'despublicado nunca é selecionado');
-  console.log('✅ Travas 23/12: título, fixture, metadados do código, orçamento com reserva, despublicados');
+  const material = all.find((c) => c.conceito === 'Material Design');
+  assert.ok(material?.nota?.includes('Despublicado'), 'Material Design com nota de despublicação no banco');
+  console.log('✅ Travas 23/12: título, fixture, metadados do código, orçamento com reserva');
 
   console.log('\nTodos os testes da reestruturação passaram.');
 }

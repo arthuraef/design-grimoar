@@ -1,0 +1,50 @@
+name: Manutenção semanal de fontes
+
+# Checa links citados e hash das fontes guardadas no staging.
+# Divergência/link quebrado abre issue para Arthur decidir a correção;
+# nada é alterado automaticamente.
+on:
+  schedule:
+    # Segundas 12:00 UTC = 09:00 America/Recife (-03)
+    - cron: '0 12 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: manutencao-fontes
+  cancel-in-progress: false
+
+jobs:
+  verificar-fontes:
+    name: Links e hash das fontes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verificar fontes
+        id: verificar
+        run: node scripts/verificar-fontes.mjs --saida relatorio-fontes.md
+
+      - name: Publicar relatório no resumo
+        if: always()
+        run: cat relatorio-fontes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Abrir issue se houver link quebrado ou divergência
+        if: steps.verificar.outputs.quebrados != '0' || steps.verificar.outputs.divergencias != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "[Manutenção] Fontes com link quebrado ou hash divergente" \
+            --body-file relatorio-fontes.md \
+            --label manutencao || echo "Sem permissão/label para issue; relatório ficou no resumo da execução."

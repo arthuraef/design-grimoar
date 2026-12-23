@@ -1,16 +1,18 @@
 import { Context } from '@deepseek-ai/cordis';
-import { AcademicValidatorService, AcademicValidatorConfig, AcademicAuditResult } from './validator.js';
+import { AcademicValidatorService, AcademicValidatorConfig, VerificacaoLlmResult } from './validator.js';
+import { PautaItem } from '../../utils/pauta.js';
+import { Afirmacao } from '../../stages/stage1b-afirmacoes.js';
 
 export class AcademicValidatorPlugin {
   public service: AcademicValidatorService;
 
   constructor(public ctx: Context, public config: AcademicValidatorConfig = {}) {
     this.service = new AcademicValidatorService(config);
-    console.log('🔌 [Plugin Academic Validator]: Auditor Científico registrado no Cordis.');
+    console.log('🔌 [Plugin Verificador]: 2º LLM verificador registrado no Cordis (só aprova/reprova).');
   }
 
-  async validate(draftMarkdown: string): Promise<AcademicAuditResult> {
-    return this.service.validate(draftMarkdown);
+  async validate(input: { item: PautaItem; afirmacoes: Afirmacao[]; rascunhoMarkdown: string }): Promise<VerificacaoLlmResult> {
+    return this.service.validate(input);
   }
 }
 

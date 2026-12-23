@@ -191,8 +191,11 @@ export class PublisherService {
 
         const frontmatter = validation.frontmatter;
 
-        // Gate Estrito (Objetivo 6): Apenas verbetes com status 'canonical' e auditoria 'APPROVED' são indexados
-        if (frontmatter.status !== 'canonical' || frontmatter.audit?.status !== 'APPROVED') {
+        // Só verbete publicado indexa: legado canonical+APPROVED ou
+        // redação 'revisado' (merge de Arthur). Rascunho nunca.
+        const publicado = frontmatter.status === 'revisado' ||
+          (frontmatter.status === 'canonical' && frontmatter.audit?.status === 'APPROVED');
+        if (!publicado) {
           console.log(`[Publisher - Bootstrap]: Ignorando verbete não-canônico: "${frontmatter.title}" (status: ${frontmatter.status}, audit: ${frontmatter.audit?.status})`);
           continue;
         }
@@ -246,9 +249,8 @@ export class PublisherService {
   }
 
   /**
-   * Executa a publicação atômica completa do verbete validado
-   * Cumpre o Objetivo 6: Impeça que verbetes in_review, reprovados ou sem auditoria
-   * integrem a publicação canônica ou a busca pública.
+   * Publicação direta DESATIVADA na redação: status aprovado lança
+   * erro (verbete abre PR na etapa 5); rascunho fica retido em staging.
    */
   async publish(frontmatter: VerbeteFrontmatter, markdownContent: string): Promise<PublishResult> {
     // Trava anti-fixture: fonte example.com nunca publica (era assim que
@@ -258,10 +260,17 @@ export class PublisherService {
     markdownContent = removerSubtituloDuplicadoSecao5(markdownContent);
     console.log(`\n📦 [Publisher]: Iniciando processamento de publicação de "${frontmatter.title}" (${frontmatter.slug})...`);
 
-    // Gate de Publicação Canônica (Objetivo 6)
-    const isApprovedCanonical = 
-      (frontmatter.status === 'canonical' || frontmatter.status === 'audited') && 
-      frontmatter.audit?.status === 'APPROVED';
+    // Redação com editor (23/12/2026): publicação direta no main foi
+    // DESATIVADA. Verbete aprovado abre PR (etapa 5, branch
+    // verbete/<slug>); quem publica é o merge de Arthur. Este método
+    // só retém rascunho em staging para inspeção local.
+    if (frontmatter.status === 'canonical' || frontmatter.status === 'audited' || frontmatter.status === 'revisado') {
+      throw new Error(
+        `[Publisher]: publicação direta desativada (status "${frontmatter.status}"). ` +
+        'Verbete novo abre PR via etapa 5 e só publica no merge de Arthur; nada commita direto no main.'
+      );
+    }
+    const isApprovedCanonical = false;
 
     if (!isApprovedCanonical) {
       console.warn(
@@ -458,7 +467,7 @@ export class PublisherService {
    * Sem mudanças, nenhum commit (vazio) é feito.
    */
   public async persistQueueState(): Promise<{ committed: boolean; pushed: boolean; commitHash?: string }> {
-    const stateFiles = ['taxonomia/.processed-urls.json', 'taxonomia/.failed-urls.json', 'taxonomia/.embeddings-local.json', 'taxonomia/.uso-externo.json', 'taxonomia/fila.json', 'taxonomia/RELATORIO-SAUDE.md', 'taxonomia/.alertas.md'].filter((rel) =>
+    const stateFiles = ['taxonomia/.failed-urls.json', 'taxonomia/.uso-externo.json', 'taxonomia/RELATORIO-SAUDE.md', 'taxonomia/.alertas.md'].filter((rel) =>
       fs.existsSync(path.resolve(rel))
     );
     if (stateFiles.length === 0) {
@@ -481,7 +490,7 @@ export class PublisherService {
       await execFileAsync('git', [
         'commit',
         '-m',
-        'chore(curator): persiste estado da fila (tracker/DLQ)',
+        'chore(curator): persiste estado da rodada (orçamento/DLQ/relatório)',
       ]);
       const { stdout: hashStdout } = await execFileAsync('git', ['rev-parse', 'HEAD']);
       const commitHash = hashStdout.trim();
@@ -569,7 +578,7 @@ export class PublisherService {
           JSON.stringify(frontmatter.academic_anchors),
           filePath,
           markdownContent,
-          frontmatter.audit.status,
+          frontmatter.audit?.status ?? 'PENDING',
           JSON.stringify(frontmatter),
         ]);
 

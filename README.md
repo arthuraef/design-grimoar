@@ -15,7 +15,7 @@ https://arthuraef.github.io/design-grimoar/
 
 ### 📓 &nbsp; I. Manifesto Curatorial
 
-O **Design Grimoar** é uma enciclopédia autônoma de alta densidade informacional, concebida para catalogar os fundamentos perpétuos do design de produtos digitais. 
+O **Design Grimoar** é uma referência de design em formato de redação com editor: a IA rascunha a partir de fontes ancoradas, Arthur pauta, escreve a nota do curador, revisa e publica via PR. 
 
 Em uma indústria frequentemente seduzida pelo efêmero, este compêndio resgata as âncoras cognitivas, visuais e sistêmicas da profissão — da psicologia ecológica da percepção à engenharia de *design tokens*. Cada conceito é investigado não como uma convenção passageira, mas como um teorema formal derivado da cognição humana e da computação aplicada.
 
@@ -51,22 +51,11 @@ A cartografia do Grimoar organiza o conhecimento do ofício em seis domínios fu
 
 ### 🪶 &nbsp; III. Anatomia de um Verbete
 
-Cada página deste grimoar obedece a um esquema estrito validado deterministicamente via `Zod`. Nenhum texto é incorporado ao cânone sem satisfazer as cinco seções estruturais obrigatórias:
+Cada verbete novo responde a uma pergunta da pauta de Arthur, escrito só a partir de afirmações ancoradas em trechos das fontes, e validado deterministicamente via `Zod`. As sete seções de decisão, sem número:
 
-> **1. Definição Canônica**  
-> Síntese axiomática em um parágrafo denso. O termo é contextualizado e demarcado em suas fronteiras técnicas exatas.
+> **Em essência** · **Quando usar, quando não usar** · **Exemplo: certo × errado** · **Força da evidência** (experimental, heurística ou convenção) · **Confusões comuns** · **Fontes** ligadas às afirmações · **Nota do curador** (texto de Arthur — sem ela, nada publica).
 
-> **2. Fundamentação Teórica e Cognitiva**  
-> Ancoragem científica obrigatória em literatura revisada por pares ou padrões formais da indústria.
-
-> **3. Gramática de Aplicação Prática**  
-> Heurísticas prescritivas e anti-padrões concretos observados em sistemas digitais em produção.
-
-> **4. Métricas e Impacto em Produto**  
-> Indicadores de mensuração qualitativa e quantitativa (ex: *Task Completion Rate*, latência perceptual, conformidade WCAG).
-
-> **5. Referências Cruzadas e Fontes**  
-> Teia hipertextual de interconexão conceitual (`[[WikiLinks]]`) e bibliografia primária consultada.
+Métricas e impacto só entram com evidência citada. Verbete antigo no formato anterior convive até ser reescrito pela pauta.
 
 <br>
 
@@ -74,35 +63,23 @@ Cada página deste grimoar obedece a um esquema estrito validado deterministicam
 
 <br>
 
-### ▫️ &nbsp; IV. Arquitetura do Sistema Autônomo
+### ▫️ &nbsp; IV. Arquitetura da Redação
 
-O Grimoar opera sob um protocolo de engenharia rigoroso na nuvem Oracle Cloud ARM64, orquestrado pelo **DeepSeek Harness** e pelo framework **Cordis**.
+Uma rodada por dia, lote de 1, teto de 3 PRs aguardando revisão. Domínios 03–07 congelados até a prova de formato com 10 verbetes de cognição + interação.
 
 ```
-                ┌────────────────────────────────────────────────────────┐
-                │             1. Ingestão Determinística                 │
-                │        Firecrawl MCP  +  VibeVoice ASR (0.5B)          │
-                └───────────────────────────┬────────────────────────────┘
-                                            ▼
-                ┌────────────────────────────────────────────────────────┐
-                │          2. Roteamento Vetorial (pgvector)             │
-                │     Cosseno ≥ 0.82 ➔ MERGE  │  Cosseno < 0.82 ➔ CREATE │
-                └───────────────────────────┬────────────────────────────┘
-                                            ▼
-                ┌────────────────────────────────────────────────────────┐
-                │         3. Loop Autônomo de Verificação (3x)           │
-                │   Lexicógrafo (Síntese) ⇄ Auditor Acadêmico ⇄ Zod Gate │
-                └───────────────────────────┬────────────────────────────┘
-                                            ▼
-                ┌────────────────────────────────────────────────────────┐
-                │            4. Publicação Atômica & Sincronia           │
-                │    GitHub (SSOT)  +  GitHub Pages (Astro)  +  pgvector │
-                └───────────────────────────┬────────────────────────────┘
-                                            ▼
-                ┌────────────────────────────────────────────────────────┐
-                │               5. Notificações Estruturadas             │
-                │                  Hermes Agent (Nous)                   │
-                └────────────────────────────────────────────────────────┘
+  Pauta de Arthur (pergunta + fontes + nota do curador)
+        ▼
+  1. Ingestão somente-leitura → fontes guardadas no staging
+        ▼
+  2. Afirmações ancoradas (trecho literal de cada fonte)
+        ▼
+  3. Redação só das afirmações (formato de decisão)
+        ▼
+  4. Verificação: trecho na fonte + DOI no Crossref + título
+     = pauta (código) e fato sem apoio (2º LLM) — só aprova/reprova
+        ▼
+  5. PR verbete/<slug> → Arthur revisa → merge publica
 ```
 
 <br>
@@ -113,7 +90,7 @@ O Grimoar opera sob um protocolo de engenharia rigoroso na nuvem Oracle Cloud AR
 <br>
 
 > ◽️ &nbsp; **Princípio do Isolamento Epistemológico**  
-> As etapas de síntese (*Lexicógrafo*) e auditoria científica (*Auditor Acadêmico*) utilizam *prompts* de sistema desconectados e chamadas de API estritamente independentes. O agente verificador não herda o contexto nem os vieses do agente gerador.
+> Redação e verificação usam *prompts* e chamadas independentes; quem confere trecho, DOI e título é o código, não a opinião de um modelo. Rascunho por IA, revisado por Arthur — sem selo de revisão acadêmica.
 
 <br>
 

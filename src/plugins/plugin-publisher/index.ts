@@ -7,7 +7,7 @@ export class PublisherPlugin {
 
   constructor(public ctx: Context, public config: PublisherConfig = {}) {
     this.service = new PublisherService(config);
-    console.log('🔌 [Plugin Publisher]: Serviço de Publicação Atômica registrado no Cordis.');
+    console.log('🔌 [Plugin Publisher]: Publisher (staging/estado; verbete publica via PR) registrado no Cordis.');
   }
 
   async publish(frontmatter: VerbeteFrontmatter, markdownContent: string): Promise<PublishResult> {

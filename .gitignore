@@ -28,3 +28,7 @@ logs/
 pgdata/
 data/
 *.pid
+
+# Estado efêmero da rodada (artefato entre jobs, nunca versionado)
+taxonomia/_staging/selecionado.json
+relatorio-fontes.md

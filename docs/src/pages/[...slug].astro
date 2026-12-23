@@ -7,6 +7,10 @@ export async function getStaticPaths() {
   const canonicalDocs = docs.filter((doc) => {
     const status = doc.data?.status;
     const auditStatus = doc.data?.audit?.status;
+    // Novo formato: só "revisado" (merge de Arthur) publica. Legado
+    // canonical/audited APPROVED segue no ar até ser reescrito.
+    if (status === 'revisado') return true;
+    if (status === 'rascunho') return false;
     return (status === 'canonical' || status === 'audited') && auditStatus === 'APPROVED';
   });
   return canonicalDocs.map((doc) => {
@@ -70,7 +74,10 @@ for (const d of [prevDoc, nextDoc]) {
 }
 
 // Backlinks: verbetes publicados que contêm [[WikiLinks]] apontando para este
+// Links internos de conceito só apontam para verbete revisado existente;
+// conceito sem verbete revisado é texto, não link (fim dos links mortos).
 const backlinks = (allDocs as any[])
+  .filter((d) => d.data?.status === 'revisado')
   .filter((d) => d.id !== doc.id)
   .filter((d) => {
     const rawBody = d.body || '';
@@ -109,6 +116,15 @@ const summary = frontmatter.summary || '';
 const tags = frontmatter.tags || [];
 const anchors = frontmatter.academic_anchors || [];
 const audit = frontmatter.audit;
+const revisado = status === 'revisado';
+const forcaEvidencia = frontmatter.forca_evidencia || '';
+const forcaLabels: Record<string, string> = {
+  experimental: 'Evidência experimental',
+  heuristica: 'Heurística',
+  convencao: 'Convenção de mercado',
+};
+const notaCurador = frontmatter.nota_curador || '';
+const revisadoEm = frontmatter.revisao?.revisado_em || '';
 
 const domainNames: Record<string, { code: string; name: string }> = {
   '01-psicologia-cognitiva': { code: '01', name: 'Psicologia Cognitiva' },
@@ -139,6 +155,17 @@ const breadcrumbs = [
         {subdomain && <> · <span data-i18n-subdomain={subdomain}>{subdomain.replace(/-/g, ' ')}</span></>}
       </p>
       <h1 class="g-doc-title" data-pagefind-meta="title">{title}</h1>
+      {forcaEvidencia && (
+        <p class="g-kicker">
+          <span class="g-kicker-accent">●</span>&ensp;{forcaLabels[forcaEvidencia] || forcaEvidencia}
+          {frontmatter.forca_evidencia_nota && <> — {frontmatter.forca_evidencia_nota}</>}
+        </p>
+      )}
+      <p class="g-kicker">
+        {revisado
+          ? `Rascunho por IA, revisado por Arthur${revisadoEm ? ` em ${revisadoEm}` : ''}.`
+          : 'Verbete ainda não revisado no novo formato editorial.'}
+      </p>
     </header>
 
     {summary && (
@@ -221,6 +248,16 @@ const breadcrumbs = [
     <div class="notion-content">
       <Content />
     </div>
+
+    {notaCurador && (
+      <aside class="g-summary" data-pagefind-ignore>
+        <div class="g-section-label">
+          <p class="g-kicker">Nota do curador</p>
+        </div>
+        <p class="g-summary-text">{notaCurador}</p>
+        <p class="g-kicker">— Arthur</p>
+      </aside>
+    )}
 
     {backlinks.length > 0 && (
       <div class="notion-backlinks" data-pagefind-ignore>

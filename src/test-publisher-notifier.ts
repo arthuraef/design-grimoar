@@ -30,9 +30,9 @@ async function runPublisherNotifierTests() {
   }
 
   // --------------------------------------------------------------------------
-  // TESTE 1: Publicação Atômica no Git, pgvector e AppFlowy
+  // TESTE 1: Publicação direta desativada (redação publica via PR)
   // --------------------------------------------------------------------------
-  console.log('--- TESTE 1: Publicação Atômica via PublisherService ---');
+  console.log('--- TESTE 1: Publisher recusa publicação direta no main ---');
 
   const testFrontmatter: VerbeteFrontmatter = {
     title: 'Cognitive Load',
@@ -128,14 +128,28 @@ Formulada por John Sweller em 1988, categoriza a carga mental em intrínseca, es
     skipGit: true,
   });
 
-  const publishResult = await publisher.publish(testFrontmatter, testMarkdown);
+  let recusou = false;
+  try {
+    await publisher.publish(testFrontmatter, testMarkdown);
+  } catch (err: any) {
+    recusou = /publicação direta desativada/.test(err.message);
+  }
+  assert(recusou, 'publisher recusa publicar direto (verbete novo abre PR)');
+  assert(!fs.existsSync(path.join(tmpRoot, 'taxonomia/01-psicologia-cognitiva/02-carga-cognitiva-e-memoria/cognitive-load.md')), 'nada gravado na taxonomia canônica');
+  assert(!fs.existsSync(path.join(tmpRoot, 'docs/01-psicologia-cognitiva/02-carga-cognitiva-e-memoria/cognitive-load.md')), 'nada sincronizado com o site');
 
-  assert(publishResult.success === true, 'Publicação deve ter sucesso');
-  assert(fs.existsSync(publishResult.filePath), 'Arquivo canônico deve existir no disco');
-  assert(publishResult.filePath.endsWith('cognitive-load.md'), 'Caminho deve conter o slug correto');
-  assert(typeof publishResult.commitHash === 'string' && publishResult.commitHash.length >= 7, 'Deve gerar hash de commit SHA válido');
-  assert(publishResult.staticSiteSynced === true, 'Deve sincronizar documento com o repositório do front-end estático');
-  assert(fs.existsSync(path.join(tmpRoot, 'docs/01-psicologia-cognitiva/02-carga-cognitiva-e-memoria/cognitive-load.md')), 'Arquivo no front-end estático (tmp) deve existir');
+  // Resultado sintético só para exercitar o notificador.
+  const publishResult: PublishResult = {
+    success: true,
+    filePath: path.join(tmpRoot, 'taxonomia/cognitive-load.md'),
+    commitHash: 'abc1234def5678',
+    commitMessage: 'PR de teste',
+    pushed: true,
+    vectorUpdated: false,
+    chunksIndexed: 0,
+    staticSiteSynced: false,
+    publishedAt: new Date().toISOString(),
+  };
 
   // --------------------------------------------------------------------------
   // TESTE 2: Notificação Estruturada Hermes Agent

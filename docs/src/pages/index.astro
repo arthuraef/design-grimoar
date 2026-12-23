@@ -24,6 +24,11 @@ const domains = [
 const base = import.meta.env.BASE_URL || '/';
 const cleanBase = base ? base.replace(/\/$/, '') : '';
 
+// Domínios 03-07 congelados até a prova de formato: fora da home e da
+// navegação principal; URLs existentes seguem no ar.
+const ACTIVE_DOMAINS = ['01-psicologia-cognitiva', '02-ux-interaction-design'];
+const activeDomains = domains.filter((d) => ACTIVE_DOMAINS.includes(d.id));
+const revisados = allVerbetes.filter((v) => v.data?.status === 'revisado');
 const verbetesOf = (domainId: string) =>
   allVerbetes.filter((v) => {
     const d = v.data?.domain || (v.id && v.id.startsWith(domainId) ? domainId : '');
@@ -37,7 +42,7 @@ const slugOf = (v: any) => v.data?.slug || v.slug || v.id.replace(/\.md$/, '');
 const domainOf = (v: any) =>
   v.data?.domain || domains.find((d) => v.id && v.id.startsWith(d.id))?.id || '';
 const rotationSeen = new Set<string>();
-const rotation = [...allVerbetes]
+const rotation = [...(revisados.length ? revisados : allVerbetes.filter((v)=>ACTIVE_DOMAINS.includes(domainOf(v))))]
   .sort((a, b) => {
     const da = domainOf(a);
     const db = domainOf(b);
@@ -64,7 +69,7 @@ const rotation = [...allVerbetes]
 const featured = rotation[0]
   ? allVerbetes.find((v) => slugOf(v) === rotation[0].slug)
   : undefined;
-const indexVerbetes = [...allVerbetes].sort((a, b) =>
+const indexVerbetes = [...allVerbetes.filter((v)=>ACTIVE_DOMAINS.includes(domainOf(v)))].sort((a, b) =>
   (a.data?.title || '').localeCompare(b.data?.title || '')
 );
 const domainTitle = (id: string) => domains.find((d) => d.id === id)?.title || id;
@@ -119,12 +124,12 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
     <div>
       <h2 class="g-section-title" data-i18n="home.tax_title">Taxonomia Canônica &amp; Domínios Oficiais</h2>
       <p class="g-section-desc" data-i18n="home.tax_desc">
-        O Grimoar organiza o conhecimento em 7 domínios estruturais. Cada verbete é sintetizado de fontes canônicas
-        e verificado contra a fonte antes da publicação.
+        Cognição e interação primeiro, em profundidade. Cada verbete novo nasce de pauta,
+        afirmações ancoradas na fonte e revisão de Arthur antes de publicar.
       </p>
 
       <div class="g-rows">
-        {domains.map((dom) => {
+        {activeDomains.map((dom) => {
           const verbetes = verbetesOf(dom.id);
           const count = verbetes.length;
           const first = verbetes[0];
@@ -135,19 +140,7 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
                 <span class="g-row-title" data-i18n={dom.titleKey}>{dom.title}</span>
                 <span class="g-row-desc" data-i18n={dom.descKey}>{dom.desc}</span>
               </span>
-              <span class="g-row-count">
-                {count > 0 ? <span class="g-arrow">→</span> : null}
-                {count === 0 ? (
-                  <span data-i18n="sidebar.curating">Em curadoria...</span>
-                ) : (
-                  <span
-                    data-i18n={count === 1 ? 'home.single_verbete' : 'home.plural_verbetes'}
-                    data-i18n-count={count}
-                  >
-                    {count === 1 ? '1 verbete catalogado' : `${count} verbetes catalogados`}
-                  </span>
-                )}
-              </span>
+              <span class="g-row-count">{count > 0 ? <span class="g-arrow">→</span> : null}</span>
             </>
           );
           return count > 0 && first ? (

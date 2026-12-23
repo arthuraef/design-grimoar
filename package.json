@@ -1,7 +1,7 @@
 {
   "name": "design-grimoar",
   "version": "1.0.0",
-  "description": "Base de Conhecimento e Orquestrador Multiagente do Design Grimoar para Oracle Cloud ARM",
+  "description": "Design Grimoar — redação com editor: pauta humana, afirmações ancoradas, verificação e publicação via PR",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
@@ -12,7 +12,7 @@
     "curator:batch": "tsx src/index.ts --batch",
     "build:docs": "npm --prefix docs run build",
     "dev:docs": "npm --prefix docs run dev",
-    "test": "NODE_ENV=test tsx src/test-schema.ts && NODE_ENV=test tsx src/test-ingestor.ts && NODE_ENV=test tsx src/test-verification-loop.ts && NODE_ENV=test tsx src/test-publisher-notifier.ts && NODE_ENV=test tsx src/test-conceptual-integrity.ts && NODE_ENV=test tsx src/test-arquitetura.ts && NODE_ENV=test tsx src/test-resiliencia.ts",
+    "test": "NODE_ENV=test tsx src/test-schema.ts && NODE_ENV=test tsx src/test-ingestor.ts && NODE_ENV=test tsx src/test-verification-loop.ts && NODE_ENV=test tsx src/test-publisher-notifier.ts && NODE_ENV=test tsx src/test-conceptual-integrity.ts && NODE_ENV=test tsx src/test-arquitetura.ts && NODE_ENV=test tsx src/test-resiliencia.ts && NODE_ENV=test tsx src/test-redacao.ts",
     "test:integrity": "NODE_ENV=test tsx src/test-conceptual-integrity.ts",
     "lint": "tsc --noEmit",
     "cloud:status": "docker compose ps",
@@ -22,7 +22,11 @@
     "db:backup": "docker compose exec -T pgvector pg_dump -U grimoar design_grimoar | gzip > backup-$(date +%Y%m%d%H%M%S).sql.gz",
     "teste:contrato": "tsx scripts/teste-contrato.ts",
     "test:arquitetura": "NODE_ENV=test tsx src/test-arquitetura.ts",
-    "test:resiliencia": "NODE_ENV=test tsx src/test-resiliencia.ts"
+    "test:resiliencia": "NODE_ENV=test tsx src/test-resiliencia.ts",
+    "curator:ingestao": "tsx src/index.ts --ingestao",
+    "curator:redacao": "tsx src/index.ts --redacao",
+    "verificar:fontes": "node scripts/verificar-fontes.mjs",
+    "test:redacao": "NODE_ENV=test tsx src/test-redacao.ts"
   },
   "keywords": [
     "design",

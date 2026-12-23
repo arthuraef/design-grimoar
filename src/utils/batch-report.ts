@@ -42,7 +42,7 @@ function codeBlock(text: string): string {
 }
 
 /**
- * Resumo legível da rodada do Autonomous Curator, pensado para o
+ * Resumo legível da rodada diária da redação, pensado para o
  * $GITHUB_STEP_SUMMARY: candidato, resultado e erro completo de
  * cada falha, sem precisar abrir o log da execução.
  */
@@ -51,11 +51,11 @@ export function formatBatchSummary(
   persistence: BatchStatePersistence
 ): string {
   const lines: string[] = [];
-  lines.push('## Autonomous Curator — resumo da rodada');
+  lines.push('## Redação Grimoar — resumo da rodada diária');
   lines.push('');
 
   if (outcomes.length === 0) {
-    lines.push('Nenhum candidato pendente: a fila canônica está toda processada ou em quarentena.');
+    lines.push('Nenhum item de pauta pronto nesta rodada (aguardando pergunta/fontes/nota do curador ou teto de PRs).');
   } else {
     lines.push('| Candidato | Fonte | Resultado | Detalhe |');
     lines.push('| --- | --- | --- | --- |');

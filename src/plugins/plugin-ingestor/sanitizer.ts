@@ -2,7 +2,7 @@
  * Sanitizador de Conteúdo contra Prompt Injection — Design Grimoar
  * 
  * Protege o Lexicógrafo e o Auditor Acadêmico contra injeções de prompt
- * provenientes de páginas web públicas raspadas e transcrições de podcast.
+ * provenientes das páginas das fontes da pauta raspadas na ingestão.
  */
 
 export interface SanitizationResult {

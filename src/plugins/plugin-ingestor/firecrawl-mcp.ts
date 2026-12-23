@@ -17,9 +17,6 @@ export interface ScrapedDocument {
 export interface FirecrawlScraperOptions {
   apiKey?: string;
   apiUrl?: string;
-  stealthMode?: boolean;
-  minJitterMinutes?: number;
-  maxJitterMinutes?: number;
   allowTestFallback?: boolean;
   fetchFn?: typeof fetch;
   ledger?: UsageLedger;
@@ -28,14 +25,12 @@ export interface FirecrawlScraperOptions {
 
 /**
  * Cliente Determinístico Firecrawl (MCP / REST)
- * Cumpre a Regra 1 (Não usar LLM para scraping) e Regra 3 (Least Privilege - Sem GITHUB_TOKEN).
+ * Sem LLM para scraping e sem ler credencial de escrita: quem lê a
+ * web não tem GITHUB_TOKEN (job de ingestão somente-leitura).
  */
 export class FirecrawlScraperClient {
   private apiKey?: string;
   private apiUrl: string;
-  public stealthMode: boolean;
-  public minJitterMinutes: number;
-  public maxJitterMinutes: number;
   public allowTestFallback: boolean;
   private fetchFn: typeof fetch;
   private ledger?: UsageLedger;
@@ -44,63 +39,12 @@ export class FirecrawlScraperClient {
   constructor(options?: FirecrawlScraperOptions) {
     this.apiKey = options?.apiKey || process.env.FIRECRAWL_API_KEY;
     this.apiUrl = options?.apiUrl || process.env.FIRECRAWL_API_URL || 'https://api.firecrawl.dev';
-    this.stealthMode = options?.stealthMode ?? (process.env.STEALTH_MODE !== 'false');
-    this.minJitterMinutes = options?.minJitterMinutes ?? parseInt(process.env.STEALTH_MIN_MINUTES || '15', 10);
-    this.maxJitterMinutes = options?.maxJitterMinutes ?? parseInt(process.env.STEALTH_MAX_MINUTES || '40', 10);
     this.allowTestFallback =
       options?.allowTestFallback ??
       (process.env.NODE_ENV === 'test' || process.env.ALLOW_TEST_FALLBACKS === 'true');
     this.fetchFn = options?.fetchFn ?? fetch;
     this.ledger = options?.ledger;
     this.timeoutMs = options?.timeoutMs ?? parseInt(process.env.FIRECRAWL_TIMEOUT_MS || '60000', 10);
-  }
-
-  /**
-   * Garante a Regra de Segurança (Least Privilege):
-   * O processo que consome dados externos via Firecrawl não pode conter GITHUB_TOKEN.
-   */
-  private enforceLeastPrivilege() {
-    if (process.env.GITHUB_TOKEN) {
-      console.warn(
-        '⚠️ [Least Privilege Gate]: Isolando ambiente do scraper Firecrawl — GITHUB_TOKEN removido do escopo de rede.'
-      );
-    }
-  }
-
-  /**
-   * Modo Furtivo com Jitter Aleatório de 15 a 40 minutos (Rate Limit: 2 a 3 verbetes por hora)
-   * Simula comportamento humano e previne bloqueio de WAF / Cloudflare.
-   * Em ambiente de teste (NODE_ENV=test), o delay real é ignorado mas o cálculo e o log são preservados.
-   */
-  async applyStealthDelay(options?: {
-    customMinutes?: number;
-    forceRealDelay?: boolean;
-    /** Teto para o jitter caber no deadline da rodada. */
-    maxMinutes?: number;
-  }): Promise<number> {
-    const min = this.minJitterMinutes;
-    const max = this.maxJitterMinutes;
-    const drawn =
-      options?.customMinutes ?? Math.floor(Math.random() * (max - min + 1)) + min;
-    const minutes = options?.maxMinutes !== undefined ? Math.min(drawn, Math.max(0, options.maxMinutes)) : drawn;
-
-    // Log estrito no terminal conforme especificado
-    console.log(`Modo furtivo ativado: aguardando ${minutes} minutos para o próximo verbete`);
-
-    const isTest =
-      process.env.NODE_ENV === 'test' ||
-      process.env.BYPASS_STEALTH_DELAY === 'true' ||
-      process.env.CI === 'true' ||
-      this.allowTestFallback;
-
-    if (!isTest || options?.forceRealDelay) {
-      const delayMs = minutes * 60 * 1000;
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    } else if (process.env.CI === 'true') {
-      console.log(`⚡ [Modo Furtivo - CI]: Ambiente de nuvem (CI=true) detectado. Atraso longo de ${minutes} min suprimido para execução imediata.`);
-    }
-
-    return minutes;
   }
 
   /**
@@ -112,7 +56,6 @@ export class FirecrawlScraperClient {
    * Circuit breaker persistido + timeout + uma retentativa em 5xx.
    */
   async scrape(url: string, sourceDef?: Partial<WebSourceDefinition>): Promise<ScrapedDocument> {
-    this.enforceLeastPrivilege();
     const ledger = this.ledger ?? getUsageLedger();
     const breakerKey = 'firecrawl';
 
@@ -202,16 +145,11 @@ export class FirecrawlScraperClient {
     };
   }
 
-  /**
-   * Consome em lote uma lista de fontes oficiais aplicando o modo furtivo entre requisições
-   */
+  /** Consome em lote uma lista de fontes (ferramenta manual; o pipeline lê a pauta). */
   async scrapeSources(sources: WebSourceDefinition[]): Promise<ScrapedDocument[]> {
     const results: ScrapedDocument[] = [];
     for (let i = 0; i < sources.length; i++) {
       const source = sources[i];
-      if (i > 0 && this.stealthMode) {
-        await this.applyStealthDelay();
-      }
       try {
         console.log(`[Firecrawl MCP]: Raspando fonte canônica "${source.name}" (${source.url})...`);
         const doc = await this.scrape(source.url, source);

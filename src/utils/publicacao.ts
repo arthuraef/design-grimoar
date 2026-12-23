@@ -1,6 +1,8 @@
 import * as yaml from 'yaml';
 import { conceptKey } from './concept-lock.js';
 import { extractFrontmatterAndBody, VerbeteFrontmatter } from '../schema.js';
+import type { PautaItem } from './pauta.js';
+import { fontesDaPauta } from './pauta.js';
 
 /**
  * Travas determinísticas de publicação (correção 23/12/2026, análise
@@ -38,7 +40,7 @@ export interface DeterministicMetadataInput {
   sourceTitle?: string;
   now?: Date;
   auditAnchors?: string[];
-  claimsAudited?: VerbeteFrontmatter['audit']['claims_audited'];
+  claimsAudited?: NonNullable<VerbeteFrontmatter['audit']>['claims_audited'];
   attemptsUsed?: number;
 }
 
@@ -97,4 +99,164 @@ export function assertPublishable(
       `[Trava de publicação]: título gerado "${frontmatter.title}" diverge do candidato da fila "${expected.conceito}". Publicação bloqueada.`
     );
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Redação com editor (23/12/2026)                                     */
+/* ------------------------------------------------------------------ */
+
+export const PLACEHOLDER_NOTA_CURADOR = '{{NOTA_CURADOR}}';
+
+export interface RedacaoMetadataInput {
+  item: PautaItem;
+  /** Data de acesso por URL, gravada na ingestão (código). */
+  acessadoEmPorUrl: Record<string, string>;
+  afirmacoesConferidas: string; // "n/total"
+  now?: Date;
+}
+
+/**
+ * Monta o frontmatter do verbete da redação: TUDO que é fato de
+ * registro vem do código/pauta — título, slug, domínio, pergunta,
+ * fontes (URLs da pauta + acessado_em da ingestão), nota do curador
+ * (texto de Arthur), datas, status 'rascunho' e bloco verificacao.
+ * Do LLM só sobrevivem os campos editoriais (summary, tags, aliases,
+ * forca_evidencia + nota, âncoras, relações), que Arthur revisa no PR.
+ * O bloco legado `audit` e `sources` são removidos: verbete novo não
+ * carrega selo de auditoria nem fonte inventada.
+ *
+ * No corpo, a seção "Nota do curador" é preenchida pelo código com o
+ * texto da pauta (placeholder {{NOTA_CURADOR}} ou conteúdo que o LLM
+ * tenha escrito ali — sempre substituído).
+ */
+export function applyRedacaoMetadata(
+  markdown: string,
+  frontmatter: VerbeteFrontmatter,
+  input: RedacaoMetadataInput
+): { markdown: string; frontmatter: VerbeteFrontmatter } {
+  const { item } = input;
+  if (!item.nota_curador?.trim()) {
+    throw new Error(
+      `[Redação]: "${item.conceito}" sem nota_curador na pauta — sem a nota de Arthur o verbete não sai de rascunho nem abre PR.`
+    );
+  }
+  const now = input.now ?? new Date();
+  const iso = now.toISOString();
+  const fontes = fontesDaPauta(item).map(({ tipo, fonte }) => ({
+    titulo: fonte.titulo,
+    url: fonte.url,
+    tipo,
+    ...(fonte.doi ? { doi: fonte.doi } : {}),
+    acessado_em: input.acessadoEmPorUrl[fonte.url] || iso.slice(0, 10),
+  }));
+
+  const next: VerbeteFrontmatter = {
+    ...frontmatter,
+    title: item.conceito,
+    slug: item.slug,
+    id: frontmatter.id && frontmatter.id.includes(item.slug) ? frontmatter.id : `${item.slug}-${item.dominio.slice(0, 2)}`,
+    domain: item.dominio as VerbeteFrontmatter['domain'],
+    subdomain: item.subdominio,
+    status: 'rascunho',
+    created_at: iso,
+    updated_at: iso,
+    pergunta: item.pergunta ?? undefined,
+    nota_curador: item.nota_curador,
+    revisao: { rascunho_ia_em: iso },
+    fontes,
+    verificacao: {
+      afirmacoes_conferidas: input.afirmacoesConferidas,
+      verificado_em: iso,
+    },
+  };
+  delete (next as any).audit;
+  delete (next as any).sources;
+  delete (next as any).provenance;
+
+  const { body } = extractFrontmatterAndBody(markdown);
+  const corpo = preencherNotaDoCurador(body, item.nota_curador);
+  const fmYaml = yaml.stringify(next, { lineWidth: 0 });
+  return { markdown: `---\n${fmYaml}---\n\n${corpo.replace(/^\n+/, '')}`, frontmatter: next };
+}
+
+/** Substitui o conteúdo da seção Nota do curador pelo texto da pauta. */
+export function preencherNotaDoCurador(body: string, nota: string): string {
+  const linhas = body.split('\n');
+  const inicio = linhas.findIndex((l) => /^#{1,2}\s+Nota do curador\s*$/i.test(l));
+  if (inicio !== -1) {
+    let fim = linhas.length;
+    for (let i = inicio + 1; i < linhas.length; i++) {
+      if (/^#{1,2}\s+/.test(linhas[i])) { fim = i; break; }
+    }
+    const antes = linhas.slice(0, inicio + 1).join('\n');
+    const depois = linhas.slice(fim).join('\n');
+    return `${antes}\n\n${nota.trim()}\n${depois ? `\n${depois}` : ''}`;
+  }
+  if (body.includes(PLACEHOLDER_NOTA_CURADOR)) {
+    return body.replaceAll(PLACEHOLDER_NOTA_CURADOR, nota.trim());
+  }
+  return `${body.replace(/\s+$/, '')}\n\n## Nota do curador\n\n${nota.trim()}\n`;
+}
+
+/**
+ * Trava de PR pronto: sem nota do curador, sem pergunta, com título
+ * divergente da pauta ou fonte fora da pauta, nenhum PR abre.
+ */
+export function assertProntoParaPr(
+  frontmatter: VerbeteFrontmatter,
+  item: PautaItem
+): void {
+  if (!frontmatter.nota_curador?.trim()) {
+    throw new Error('[Trava de PR]: nota_curador vazia — o PR não sai de rascunho sem a nota de Arthur.');
+  }
+  if (frontmatter.nota_curador.trim() !== (item.nota_curador ?? '').trim()) {
+    throw new Error('[Trava de PR]: nota_curador do verbete diverge da pauta (a nota é texto de Arthur, nunca do LLM).');
+  }
+  if (!titleMatchesCandidate(frontmatter.title, item.conceito)) {
+    throw new Error(
+      `[Trava de PR]: título gerado "${frontmatter.title}" diverge do conceito da pauta "${item.conceito}".`
+    );
+  }
+  const urlsPauta = new Set(fontesDaPauta(item).map(({ fonte }) => fonte.url));
+  for (const fonte of frontmatter.fontes ?? []) {
+    if (isFixtureUrl(fonte.url)) {
+      throw new Error(`[Trava de PR]: fonte de fixture bloqueada (${fonte.url}).`);
+    }
+    if (!urlsPauta.has(fonte.url)) {
+      throw new Error(`[Trava de PR]: fonte fora da pauta no frontmatter (${fonte.url}) — fonte só entra pela pauta de Arthur.`);
+    }
+  }
+  if (frontmatter.status !== 'rascunho') {
+    throw new Error(
+      `[Trava de PR]: status "${frontmatter.status}" não abre PR; verbete novo entra como "rascunho" e só vira "revisado" no merge de Arthur.`
+    );
+  }
+}
+
+/**
+ * Marca o verbete como revisado — chamado no merge do PR (código,
+ * nunca LLM): status, revisado_por e revisado_em.
+ */
+export function marcarRevisado(
+  markdown: string,
+  frontmatter: VerbeteFrontmatter,
+  input: { revisadoPor?: string; now?: Date } = {}
+): { markdown: string; frontmatter: VerbeteFrontmatter } {
+  if (!frontmatter.nota_curador?.trim()) {
+    throw new Error('[Revisão]: sem nota_curador o verbete não pode virar "revisado".');
+  }
+  const iso = (input.now ?? new Date()).toISOString();
+  const next: VerbeteFrontmatter = {
+    ...frontmatter,
+    status: 'revisado',
+    updated_at: iso,
+    revisao: {
+      ...(frontmatter.revisao ?? {}),
+      revisado_por: input.revisadoPor || 'Arthur',
+      revisado_em: iso,
+    },
+  };
+  const { body } = extractFrontmatterAndBody(markdown);
+  const fmYaml = yaml.stringify(next, { lineWidth: 0 });
+  return { markdown: `---\n${fmYaml}---\n\n${body.replace(/^\n+/, '')}`, frontmatter: next };
 }

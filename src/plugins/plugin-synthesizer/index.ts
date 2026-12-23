@@ -6,7 +6,7 @@ export class SynthesizerPlugin {
 
   constructor(public ctx: Context, public config: SynthesizerConfig = {}) {
     this.service = new SynthesizerService(config);
-    console.log('🔌 [Plugin Synthesizer]: Lexicógrafo-Chefe registrado no Cordis.');
+    console.log('🔌 [Plugin Synthesizer]: Lexicógrafo da redação registrado no Cordis.');
   }
 
   async synthesize(input: SynthesizerInput, feedback?: CorrectionFeedback): Promise<string> {

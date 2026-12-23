@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "descricao": "Plano editorial do curador: populacao em ordem estrita por dominio (01->07). Conceito ja publicado nunca reentra (trava anti-duplicacao). status: concluido|pendente|fonte-pendente-verificacao",
+  "descricao": "Banco de sugestões para montar a pauta (redação com editor, 23/12/2026): a seleção automática está DESLIGADA — nada aqui dispara publicação. Quem decide o próximo verbete é taxonomia/pauta.json (conceito, pergunta, fontes e nota do curador de Arthur). Candidatos de podcast foram removidos (ASR fora do pipeline; podcast só entra com fonte textual). status: concluido|pendente|fonte-pendente-verificacao|despublicado",
   "dominios": [
     {
       "dominio": "01-psicologia-cognitiva",
@@ -250,16 +250,6 @@
           "status": "pendente"
         },
         {
-          "conceito": "Scaling Design Systems",
-          "url": "https://uxpodcast.com/320-design-systems/",
-          "fonte": "uxpodcast",
-          "sourceId": "uxpodcast",
-          "dominio": "04-design-systems",
-          "subdominio": "governanca",
-          "status": "pendente",
-          "isAudio": true
-        },
-        {
           "conceito": "Material Design",
           "url": "https://m3.material.io/foundations/elevation/overview",
           "fonte": "material-design",
@@ -274,16 +264,6 @@
     {
       "dominio": "05-product-design-strategy",
       "candidatos": [
-        {
-          "conceito": "Ethical Design & Dark Patterns",
-          "url": "https://uxpodcast.com/310-ethical-design/",
-          "fonte": "uxpodcast",
-          "sourceId": "uxpodcast",
-          "dominio": "05-product-design-strategy",
-          "subdominio": "etica-e-impacto",
-          "status": "pendente",
-          "isAudio": true
-        },
         {
           "conceito": "User Interviews",
           "url": "https://www.nngroup.com/articles/user-interviews/",

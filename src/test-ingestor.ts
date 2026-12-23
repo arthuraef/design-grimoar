@@ -5,8 +5,7 @@ process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 import { Context } from '@deepseek-ai/cordis';
 import { sanitizeScrapedContent } from './plugins/plugin-ingestor/sanitizer.js';
 import { SemanticRouter, COSINE_SIMILARITY_THRESHOLD } from './plugins/plugin-ingestor/semantic-router.js';
-import { VibeVoiceTranscriber } from './plugins/plugin-ingestor/vibevoice-asr.js';
-import { OFFICIAL_WEB_SOURCES, OFFICIAL_AUDIO_SOURCE } from './plugins/plugin-ingestor/sources.js';
+import { OFFICIAL_WEB_SOURCES } from './plugins/plugin-ingestor/sources.js';
 import ingestorPlugin, { IngestorPlugin } from './plugins/plugin-ingestor/index.js';
 
 async function runTestSuite() {
@@ -56,9 +55,9 @@ async function runTestSuite() {
   console.log('Ameaças detectadas no teste:', sanitization.threats);
 
   // --------------------------------------------------------------------------
-  // TESTE 2: As 7 Fontes Web e UXPodcast
+  // TESTE 2: Fontes web conhecidas (referência para pauta; sem ASR/podcast)
   // --------------------------------------------------------------------------
-  console.log('\n--- TESTE 2: Registro das 7 Fontes Canônicas e Áudio ---');
+  console.log('\n--- TESTE 2: Registro das fontes web conhecidas ---');
 
   assert(OFFICIAL_WEB_SOURCES.length === 7, 'Devem existir exatamente 7 fontes web canônicas');
   const sourceIds = OFFICIAL_WEB_SOURCES.map((s) => s.id);
@@ -70,20 +69,6 @@ async function runTestSuite() {
   assert(sourceIds.includes('ux-collective'), 'Deve conter UX Collective');
   assert(sourceIds.includes('design-systems-repo'), 'Deve conter Design Systems Repo / W3C');
 
-  assert(OFFICIAL_AUDIO_SOURCE.id === 'uxpodcast', 'Deve registrar o UXPodcast como fonte de áudio');
-  assert(OFFICIAL_AUDIO_SOURCE.asrModel.includes('VibeVoice'), 'Deve usar Microsoft VibeVoice ASR (0.5B)');
-
-  // --------------------------------------------------------------------------
-  // TESTE 3: Transcrição UXPodcast via VibeVoice ASR
-  // --------------------------------------------------------------------------
-  console.log('\n--- TESTE 3: Transcrição VibeVoice ASR ---');
-
-  const transcriber = new VibeVoiceTranscriber();
-  const transcript = await transcriber.transcribeEpisode('https://uxpodcast.com/episode-test/');
-
-  assert(transcript.sourceId === 'uxpodcast', 'Deve identificar a fonte como uxpodcast');
-  assert(transcript.sanitizedTranscript.length > 50, 'Deve gerar transcrição sanitizada válida');
-  assert(transcript.model.includes('0.5B'), 'Deve registrar o modelo 0.5B');
 
   // --------------------------------------------------------------------------
   // TESTE 4: Busca Semântica e Decisão MERGE (>= 0.82) vs CREATE (< 0.82)
@@ -126,44 +111,21 @@ async function runTestSuite() {
   console.log('\n--- TESTE 5: Integração no Cordis Framework ---');
 
   const ctx = new Context();
-  const fiber = await ctx.plugin(ingestorPlugin, {
-    similarityThreshold: 0.82,
-  });
+  const fiber = await ctx.plugin(ingestorPlugin, {});
 
   assert(fiber !== undefined, 'Plugin deve ser instanciado e retornar Fiber no Cordis');
   assert((ctx as any).ingestor !== undefined, 'Serviço ctx.ingestor deve estar registrado e acessível');
   assert((ctx as any).ingestor instanceof IngestorPlugin, 'Instância deve ser do tipo IngestorPlugin');
 
   // --------------------------------------------------------------------------
-  // TESTE 6: Modo Furtivo & Rate Limiting Conservador (15 a 40 min jitter)
+  // TESTE 6: Sem stealth/jitter/ASR (redação diária com PR)
   // --------------------------------------------------------------------------
-  console.log('\n--- TESTE 6: Modo Furtivo & Jitter Rate Limiting (2 a 3 verbetes/h) ---');
+  console.log('\n--- TESTE 6: Ingestor sem stealth, jitter ou ASR ---');
 
   const ingestorInstance: IngestorPlugin = (ctx as any).ingestor;
-  assert(ingestorInstance.firecrawl.stealthMode === true, 'Modo furtivo deve estar habilitado por padrão');
-  assert(ingestorInstance.firecrawl.minJitterMinutes === 15, 'Jitter mínimo deve ser de 15 minutos');
-  assert(ingestorInstance.firecrawl.maxJitterMinutes === 40, 'Jitter máximo deve ser de 40 minutos');
-
-  // Captura de log para validar formato estrito do terminal
-  let capturedLog = '';
-  const originalLog = console.log;
-  console.log = (...args: any[]) => {
-    capturedLog += args.join(' ') + '\n';
-    originalLog(...args);
-  };
-
-  const calculatedMinutes = await ingestorInstance.applyStealthDelay();
-  console.log = originalLog;
-
-  assert(calculatedMinutes >= 15 && calculatedMinutes <= 40, `Jitter (${calculatedMinutes} min) deve estar entre 15 e 40 minutos`);
-  assert(
-    capturedLog.includes('Modo furtivo ativado: aguardando') && capturedLog.includes('minutos para o próximo verbete'),
-    'Deve emitir o log estrito "Modo furtivo ativado: aguardando X minutos para o próximo verbete"'
-  );
-
-  // Teste de customMinutes
-  const forcedMinutes = await ingestorInstance.applyStealthDelay({ customMinutes: 25 });
-  assert(forcedMinutes === 25, 'Deve permitir minutos customizados mantendo conformidade');
+  assert(!('applyStealthDelay' in ingestorInstance), 'sem atraso furtivo no ingestor');
+  assert(!('transcriber' in ingestorInstance), 'sem transcritor ASR no ingestor');
+  assert(!('stealthMode' in ingestorInstance.firecrawl), 'sem modo furtivo no Firecrawl');
 
   console.log('\n===============================================================');
   console.log(`📊 RESULTADO FINAL: ${passed} passaram, ${failed} falharam.`);

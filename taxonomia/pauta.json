@@ -1,0 +1,221 @@
+{
+  "descricao": "Pauta editorial do Design Grimoar (redação com editor, 23/12/2026): a entrada do pipeline é humana. Arthur registra conceito, pergunta que o verbete responde, fonte primária, fonte secundária e a nota do curador; o pipeline só consome item com status 'pronta' (pergunta + fontes + nota_curador preenchidos e aprovados por Arthur). Perguntas e fontes abaixo são SUGESTÕES a aprovar/reescrever (campo sugestao_a_aprovar), reaproveitadas da fila.json e dos verbetes existentes — nenhuma URL foi inventada; onde não havia URL no repo, o campo é null e a fonte é 'a definir por Arthur'. nota_curador é sempre texto de Arthur, nunca do LLM. Domínios 03-07 congelados até a prova de formato: pauta fora de 01/02 é rejeitada pela seleção. A fila.json virou banco de sugestões para montar pauta; a seleção automática dela está desligada.",
+  "dominios_congelados": [
+    "03-ui-visual-design",
+    "04-design-systems",
+    "05-product-design-strategy",
+    "06-designops-engineering",
+    "07-ia-e-design"
+  ],
+  "itens": [
+    {
+      "conceito": "Fitts's Law",
+      "dominio": "02-ux-interaction-design",
+      "fonte_primaria": null,
+      "fonte_primaria_status": "a definir por Arthur (paper original de Fitts, 1954, sem URL registrada no repo)",
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json)",
+        "titulo": "Fitts's Law — Laws of UX",
+        "url": "https://lawsofux.com/fitts-law/"
+      },
+      "nota_curador": null,
+      "pergunta": "Quão grande e quão perto um alvo precisa estar para o clique/toque ser rápido e sem erro?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "fitts-law",
+      "status": "aguardando-nota",
+      "subdominio": "ergonomia-e-interacao"
+    },
+    {
+      "conceito": "Hick's Law",
+      "dominio": "01-psicologia-cognitiva",
+      "fonte_primaria": {
+        "doi": "10.1080/17470215208416600",
+        "status": "sugestao-a-aprovar (verbete existente)",
+        "titulo": "On the rate of gain of information (Hick, 1952)",
+        "url": "https://doi.org/10.1080/17470215208416600"
+      },
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json)",
+        "titulo": "Hick's Law — Laws of UX",
+        "url": "https://lawsofux.com/hicks-law/"
+      },
+      "nota_curador": null,
+      "pergunta": "Quantas opções posso mostrar de uma vez antes de a escolha ficar lenta?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "hicks-law",
+      "status": "aguardando-nota",
+      "subdominio": "teoria-da-informacao-e-decisao"
+    },
+    {
+      "conceito": "Miller's Law",
+      "dominio": "01-psicologia-cognitiva",
+      "fonte_candidata_extra": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (verbete existente; contraponto ao 7±2)",
+        "titulo": "The Magical Mystery Four: How is Working Memory Capacity Limited, and Why?",
+        "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2864034/"
+      },
+      "fonte_primaria": null,
+      "fonte_primaria_status": "a definir por Arthur (Miller, 1956, sem URL registrada no repo)",
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json)",
+        "titulo": "Miller's Law — Laws of UX",
+        "url": "https://lawsofux.com/millers-law/"
+      },
+      "nota_curador": null,
+      "pergunta": "Quantos itens posso pôr num menu antes de prejudicar a escolha?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "millers-law",
+      "status": "aguardando-nota",
+      "subdominio": "processamento-de-informacao"
+    },
+    {
+      "conceito": "Cognitive Load",
+      "dominio": "01-psicologia-cognitiva",
+      "fonte_primaria": null,
+      "fonte_primaria_status": "a definir por Arthur (verbete anterior era fixture example.com, despublicado em 23/12/2026; nenhuma URL real no repo)",
+      "fonte_secundaria": null,
+      "fonte_secundaria_status": "a definir por Arthur",
+      "nota_curador": null,
+      "pergunta": "Onde a interface está gastando a memória de trabalho do usuário sem necessidade — e como aliviar?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "cognitive-load",
+      "status": "aguardando-nota",
+      "subdominio": "02-carga-cognitiva-e-memoria"
+    },
+    {
+      "conceito": "Affordance",
+      "dominio": "02-ux-interaction-design",
+      "fonte_primaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (verbete existente; página do livro, texto integral pode não ser ingerível)",
+        "titulo": "The Ecological Approach to Visual Perception (Gibson)",
+        "url": "https://www.routledge.com/The-Ecological-Approach-to-Visual-Perception/Gibson/p/book/9781848725782"
+      },
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (verbete existente; página do livro, texto integral pode não ser ingerível)",
+        "titulo": "The Design of Everyday Things (Norman)",
+        "url": "https://mitpress.mit.edu/books/design-everyday-things"
+      },
+      "nota_curador": null,
+      "pergunta": "Como saber se um elemento comunica sozinho o que dá para fazer com ele?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "affordance",
+      "status": "aguardando-nota",
+      "subdominio": "02-affordances-e-signifiers"
+    },
+    {
+      "conceito": "Jakob's Law",
+      "dominio": "01-psicologia-cognitiva",
+      "fonte_primaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (verbete existente; é vídeo — confirmar se há texto ingerível ou trocar por artigo)",
+        "titulo": "Jakob's Law of Internet User Experience — Nielsen Norman Group",
+        "url": "https://www.nngroup.com/videos/jakobs-law-internet-ux/"
+      },
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json)",
+        "titulo": "Jakob's Law — Laws of UX",
+        "url": "https://lawsofux.com/jakobs-law/"
+      },
+      "nota_curador": null,
+      "pergunta": "Quando vale quebrar o padrão que o usuário já conhece de outros produtos?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "jakobs-law",
+      "status": "aguardando-nota",
+      "subdominio": "03-modelos-mentais-e-vieses"
+    },
+    {
+      "conceito": "Peak-End Rule",
+      "dominio": "01-psicologia-cognitiva",
+      "fonte_primaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (verbete existente)",
+        "titulo": "The Peak–End Rule: How Impressions Become Memories — Nielsen Norman Group",
+        "url": "https://www.nngroup.com/articles/peak-end-rule"
+      },
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json)",
+        "titulo": "Peak-End Rule — Laws of UX",
+        "url": "https://lawsofux.com/peak-end-rule/"
+      },
+      "nota_curador": null,
+      "pergunta": "Quais momentos de um fluxo devo caprichar porque são os que o usuário vai lembrar?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "peak-end-rule",
+      "status": "aguardando-nota",
+      "subdominio": "vieses-cognitivos"
+    },
+    {
+      "conceito": "Von Restorff Effect",
+      "dominio": "01-psicologia-cognitiva",
+      "fonte_candidata_extra": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (verbete existente)",
+        "titulo": "Von Restorff effect — Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Von_Restorff_effect"
+      },
+      "fonte_primaria": null,
+      "fonte_primaria_status": "a definir por Arthur (Von Restorff, 1933, sem URL registrada no repo)",
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json)",
+        "titulo": "Von Restorff Effect — Laws of UX",
+        "url": "https://lawsofux.com/von-restorff-effect/"
+      },
+      "nota_curador": null,
+      "pergunta": "Quantos elementos posso destacar numa tela antes de nenhum se destacar?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "von-restorff-effect",
+      "status": "aguardando-nota",
+      "subdominio": "vieses-cognitivos"
+    },
+    {
+      "conceito": "Mental Model",
+      "dominio": "01-psicologia-cognitiva",
+      "fonte_primaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json)",
+        "titulo": "Mental Models — Nielsen Norman Group",
+        "url": "https://www.nngroup.com/articles/mental-models/"
+      },
+      "fonte_secundaria": null,
+      "fonte_secundaria_status": "a definir por Arthur",
+      "nota_curador": null,
+      "pergunta": "Como descobrir o que o usuário acha que o sistema faz — e onde isso diverge do sistema real?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "mental-model",
+      "status": "aguardando-nota",
+      "subdominio": "cognitive-architecture"
+    },
+    {
+      "conceito": "System Feedback",
+      "dominio": "02-ux-interaction-design",
+      "fonte_primaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json/verbete existente)",
+        "titulo": "Feedback — Apple Human Interface Guidelines",
+        "url": "https://developer.apple.com/design/human-interface-guidelines/feedback"
+      },
+      "fonte_secundaria": {
+        "doi": null,
+        "status": "sugestao-a-aprovar (fila.json; conceito vizinho, confirmar se serve de fonte secundária)",
+        "titulo": "Visibility of System Status — Nielsen Norman Group",
+        "url": "https://www.nngroup.com/articles/visibility-system-status/"
+      },
+      "nota_curador": null,
+      "pergunta": "Depois de cada ação, o que a interface precisa dizer — e em quanto tempo — para o usuário não ficar no escuro?",
+      "pergunta_status": "sugestao-a-aprovar",
+      "slug": "system-feedback",
+      "status": "aguardando-nota",
+      "subdominio": "interaction-patterns"
+    }
+  ],
+  "versao": 1
+}

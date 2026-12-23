@@ -1,56 +1,69 @@
 ---
 title: "Affordance"
 slug: "affordance"
-id: "affordance-02-02"
+id: "affordance-02"
 domain: "02-ux-interaction-design"
 subdomain: "02-affordances-e-signifiers"
-status: "canonical"
+status: "rascunho"
 version: "1.0.0"
-created_at: "2026-11-05T15:00:00Z"
-updated_at: "2026-11-05T15:00:00Z"
-summary: "Propriedade relacional entre um artefato e um ator que determina como o artefato pode ser utilizado ou interagido."
+created_at: "PREENCHIDO_PELO_CODIGO"
+updated_at: "PREENCHIDO_PELO_CODIGO"
+summary: "Resumo de 1 a 2 frases respondendo à pergunta da pauta, só com o que as afirmações sustentam."
 tags:
   - "usabilidade"
   - "interacao"
-  - "psicologia-cognitiva"
 aliases:
   - "Potencial de Ação"
-  - "Pista de Uso"
 academic_anchors:
-  - "James J. Gibson (1979) - The Ecological Approach to Visual Perception"
-  - "Don Norman (1988) - The Design of Everyday Things"
-audit:
-  status: "APPROVED"
-  auditor: "academic-auditor-v1"
-  audited_at: "2026-11-05T15:30:00Z"
-  academic_anchor_added:
-    - "Diferenciação formal entre Affordance Real (Gibson) e Affordance Percebida / Signifier (Norman)"
-sources:
-  - title: "The Design of Everyday Things"
-    url: "https://mitpress.mit.edu/books/design-everyday-things"
-    type: "book"
-    accessed_at: "2026-11-05"
+  - "Autor citado nas afirmações (Ano) - Obra"
 cross_references:
   - "[[Signifier]]"
-  - "[[Feedback Loop]]"
-  - "[[Carga Cognitiva]]"
+pergunta: "Como saber se um elemento comunica sozinho o que dá para fazer com ele?"
+forca_evidencia: "heuristica"
+forca_evidencia_nota: "Uma linha justificando o selo: o que sustenta e o que não sustenta."
+nota_curador: "Texto de Arthur, 2–5 linhas, vindo da pauta. Sem nota, o verbete não sai de rascunho."
+revisao:
+  rascunho_ia_em: "PREENCHIDO_PELO_CODIGO"
+fontes:
+  - titulo: "Fonte primária da pauta"
+    url: "https://www.routledge.com/The-Ecological-Approach-to-Visual-Perception/Gibson/p/book/9781848725782"
+    tipo: "primaria"
+    acessado_em: "PREENCHIDO_PELO_CODIGO"
+verificacao:
+  afirmacoes_conferidas: "0/0"
+  verificado_em: "PREENCHIDO_PELO_CODIGO"
 ---
 
-# 1. Definição Canônica
-*Affordance* é a relação entre as propriedades físicas ou digitais de um objeto e as capacidades do agente que com ele interage.
+## Em essência
 
-# 2. Fundamentação Teórica e Cognitiva
-Originalmente introduzida por James J. Gibson em 1979 no contexto da psicologia ecológica e posteriormente adaptada para a interação humano-computador por Donald Norman em 1988.
+2–3 frases que respondem à pergunta da pauta, rastreáveis às afirmações [A1].
 
-# 3. Gramática de Aplicação Prática (Heurísticas e Anti-padrões)
-- **Heurística:** Elementos clicáveis devem projetar affordance visual inequívoca (elevação, estados de hover, contraste).
-- **Anti-padrão:** Botões com aparência de texto estático (*flat button* sem delimitação de contorno ou contraste).
+## Quando usar, quando não usar
 
-# 4. Métricas e Impacto em Produto
-- Redução na Taxa de Erro de Interação (Misclick Rate).
-- Redução no Time on Task (ToT) em fluxos transacionais.
+**Use quando**
+- Situação concreta sustentada por uma afirmação [A1].
 
-# 5. Referências Cruzadas ([[WikiLinks]]) e Fontes
-- [[Signifier]]
-- [[Feedback Loop]]
-- [[Carga Cognitiva]]
+**Evite quando**
+- Situação em que o conceito não se aplica ou atrapalha [A2].
+
+## Exemplo: certo × errado
+
+Certo: interface descrita que aplica o conceito. Errado: a mesma interface ignorando o conceito, e a diferença que isso faz.
+
+## Força da evidência
+
+O selo (experimental/heurística/convenção), o que sustenta e o que não sustenta — sem inflar.
+
+## Confusões comuns
+
+- Conceito vizinho: a diferença em uma linha.
+
+## Fontes
+
+- Fonte primária — sustenta [A1], [A2]. As URLs e datas são gravadas pelo código no frontmatter, a partir da pauta e da ingestão.
+
+## Nota do curador
+
+Texto de Arthur inserido pelo código a partir da pauta (no rascunho do LLM vai só o marcador {{NOTA_CURADOR}}).
+
+<!-- "Métricas e impacto" só entra com evidência citada nas afirmações; ausência é o padrão. -->

@@ -1,59 +1,66 @@
-import { SynthesizerService, SynthesizerInput, CorrectionFeedback } from './plugin-synthesizer/synthesizer.js';
-import { AcademicValidatorService, AcademicAuditResult } from './plugin-academic-validator/validator.js';
-import { validateVerbete, VerbeteFrontmatter, ValidationResult } from '../schema.js';
-import { SemanticIntegrityGate, SemanticIntegrityResult } from './semantic-integrity-gate.js';
+import { validateVerbete, VerbeteFrontmatter, extractFrontmatterAndBody } from '../schema.js';
+import * as yaml from 'yaml';
+import { PautaItem } from '../utils/pauta.js';
+import { FonteIngerida } from '../stages/stage1-ingestion.js';
+import { Afirmacao, extrairAfirmacoes } from '../stages/stage1b-afirmacoes.js';
+import { redigirVerbete } from '../stages/stage2-synthesis.js';
+import {
+  RelatorioVerificacao,
+  renderRelatorioVerificacao,
+  verificarVerbete,
+} from '../stages/stage3-auditor.js';
+import { applyRedacaoMetadata, assertProntoParaPr } from '../utils/publicacao.js';
 import { isDeferredError } from '../utils/resiliencia.js';
 import { isTransientInfraError } from '../utils/dead-letter-queue.js';
-import { isFixtureUrl, titleMatchesCandidate } from '../utils/publicacao.js';
-
-export interface LoopAttemptRecord {
-  attempt: number;
-  draftMarkdown: string;
-  auditResult?: AcademicAuditResult;
-  zodResult?: ValidationResult;
-  integrityResult?: SemanticIntegrityResult;
-  passed: boolean;
-  failureReason?: string;
-}
-
-export interface VerificationLoopResult {
-  success: boolean;
-  attemptsUsed: number;
-  finalMarkdown: string;
-  frontmatter: VerbeteFrontmatter;
-  auditResult: AcademicAuditResult;
-  integrityResult?: SemanticIntegrityResult;
-  history: LoopAttemptRecord[];
-}
-
-export interface VerificationLoopOptions {
-  maxAttempts?: number;
-  synthesizer?: SynthesizerService;
-  validator?: AcademicValidatorService;
-  integrityGate?: SemanticIntegrityGate;
-}
-
-export const DEFAULT_MAX_ATTEMPTS = 3;
+import { LlmFn } from '../stages/llm.js';
 
 /**
- * Controlador do Loop de Verificação (Lexicógrafo -> Auditor Acadêmico -> Zod Schema -> Semantic Integrity Gate)
- * 
- * Regra Inegociável 2: Isolamento Generator-Verifier.
- * Regra Inegociável 4: Hard Gate Zod determinístico.
- * Objetivo 4: Semantic Integrity Gate determinístico anti-contaminação.
- * Limite estrito de 3 tentativas antes de rejeição definitiva.
+ * Loop da redação: afirmações ancoradas → redação só das afirmações →
+ * verificação (código + 2º LLM) → hard gate Zod. Reprovação volta
+ * para a etapa certa com o apontamento (trecho que não confere volta
+ * para a extração; fato sem apoio volta para a redação), no máximo
+ * maxAttempts vezes. Ninguém reescreve por cima de ninguém: o
+ * verificador só aprova/reprova.
+ *
+ * Adiamento adaptativo (orçamento/cooldown/Crossref fora) propaga sem
+ * contar como reprovação: a rodada adia, o item continua 'pronta'.
  */
-export class VerificationLoopController {
-  private synthesizer: SynthesizerService;
-  private validator: AcademicValidatorService;
-  private integrityGate: SemanticIntegrityGate;
-  private maxAttempts: number;
 
-  constructor(options: VerificationLoopOptions = {}) {
-    this.synthesizer = options.synthesizer || new SynthesizerService();
-    this.validator = options.validator || new AcademicValidatorService();
-    this.integrityGate = options.integrityGate || new SemanticIntegrityGate();
-    this.maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+export interface RedacaoLoopInput {
+  item: PautaItem;
+  fontes: FonteIngerida[];
+}
+
+export interface RedacaoLoopResult {
+  success: true;
+  attemptsUsed: number;
+  afirmacoes: Afirmacao[];
+  /** Markdown final com metadados do código e nota da pauta. */
+  finalMarkdown: string;
+  frontmatter: VerbeteFrontmatter;
+  relatorio: RelatorioVerificacao;
+  relatorioMarkdown: string;
+  history: Array<{ attempt: number; passed: boolean; failureReason?: string }>;
+}
+
+export interface RedacaoLoopDeps {
+  extrair?: typeof extrairAfirmacoes;
+  redigir?: typeof redigirVerbete;
+  verificar?: typeof verificarVerbete;
+  llmAfirmacoes?: LlmFn;
+  llmRedacao?: LlmFn;
+  llmVerificador?: LlmFn;
+  fetchFn?: typeof fetch;
+  now?: () => Date;
+}
+
+export class VerificationLoopController {
+  private maxAttempts: number;
+  private deps: RedacaoLoopDeps;
+
+  constructor(options: { maxAttempts?: number; deps?: RedacaoLoopDeps } = {}) {
+    this.maxAttempts = options.maxAttempts ?? 3;
+    this.deps = options.deps ?? {};
   }
 
   /** Adaptação de ritmo: perto do orçamento de LLM, menos tentativas. */
@@ -61,214 +68,141 @@ export class VerificationLoopController {
     this.maxAttempts = Math.max(1, n);
   }
 
-  /**
-   * Executa o loop de refinamento e verificação
-   */
-  async runLoop(input: SynthesizerInput): Promise<VerificationLoopResult> {
-    const history: LoopAttemptRecord[] = [];
-    let feedback: CorrectionFeedback | undefined = undefined;
+  async runLoop(input: RedacaoLoopInput): Promise<RedacaoLoopResult> {
+    const extrair = this.deps.extrair ?? extrairAfirmacoes;
+    const redigir = this.deps.redigir ?? redigirVerbete;
+    const verificar = this.deps.verificar ?? verificarVerbete;
+    const now = this.deps.now ?? (() => new Date());
+    const history: RedacaoLoopResult['history'] = [];
 
-    console.log(`\n🔄 [Loop de Verificação]: Iniciando ciclo (Máximo de ${this.maxAttempts} tentativas)...`);
+    let afirmacoes: Afirmacao[] | null = null;
+    let feedbackExtracao: string | undefined;
+    let feedbackRedacao: { tentativa: number; problemas: string[]; rascunhoAnterior?: string } | undefined;
+    let ultimoErro = '';
 
     for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
-      console.log(`\n--- 🔁 TENTATIVA ${attempt} DE ${this.maxAttempts} ---`);
-
-      // 1. GERAÇÃO: Lexicógrafo-Chefe sintetiza o verbete (com feedback da tentativa anterior se houver)
-      const draftMarkdown = await this.synthesizer.synthesize(input, feedback);
-
-      // 2. VERIFICAÇÃO 1: Auditoria Científica e Acadêmica (Agente Verificador Independente)
-      let auditResult: AcademicAuditResult;
+      console.log(`\n--- 🔁 Redação, tentativa ${attempt} de ${this.maxAttempts} ---`);
       try {
-        auditResult = await this.validator.validate(draftMarkdown, input.sourceContent, input.expectedTitle);
+        if (!afirmacoes) {
+          afirmacoes = await extrair(input.item, input.fontes, {
+            llmFn: this.deps.llmAfirmacoes,
+            feedback: feedbackExtracao,
+          });
+          console.log(`📌 [Afirmações]: ${afirmacoes.length} afirmações ancoradas extraídas.`);
+        }
+
+        const rascunho = await redigir(input.item, afirmacoes, {
+          llmFn: this.deps.llmRedacao,
+          feedback: feedbackRedacao,
+        });
+
+        const relatorio = await verificar(
+          { item: input.item, fontes: input.fontes, afirmacoes, rascunhoMarkdown: rascunho },
+          { llmFn: this.deps.llmVerificador, fetchFn: this.deps.fetchFn, now: now() }
+        );
+
+        if (!relatorio.aprovado) {
+          ultimoErro = relatorio.problemas.join('; ');
+          history.push({ attempt, passed: false, failureReason: ultimoErro });
+          console.warn(`❌ [Tentativa ${attempt}]: verificação reprovou: ${ultimoErro}`);
+          // Trecho que não confere é defeito da extração; o resto é
+          // da redação. Cada um volta para a sua etapa.
+          const problemaDeTrecho = relatorio.problemas.some((p) => p.includes('trecho de apoio não encontrado'));
+          if (problemaDeTrecho) {
+            feedbackExtracao = relatorio.problemas.join('\n');
+            afirmacoes = null;
+            feedbackRedacao = undefined;
+          } else {
+            feedbackRedacao = { tentativa: attempt + 1, problemas: relatorio.problemas, rascunhoAnterior: rascunho };
+          }
+          continue;
+        }
+
+        // Metadados pelo código + nota da pauta, depois hard gate.
+        // Do rascunho só sobrevivem os campos editoriais; o resto é
+        // pauta/código (applyRedacaoMetadata sobrescreve).
+        const { rawFrontmatter } = extractFrontmatterAndBody(rascunho);
+        let editorial: any = {};
+        try {
+          editorial = rawFrontmatter ? yaml.parse(rawFrontmatter) ?? {} : {};
+        } catch {
+          editorial = {};
+        }
+        const frontmatterBase = {
+          title: input.item.conceito,
+          slug: input.item.slug,
+          id: `${input.item.slug}-${input.item.dominio.slice(0, 2)}`,
+          domain: input.item.dominio,
+          subdomain: input.item.subdominio,
+          status: 'rascunho',
+          version: '1.0.0',
+          created_at: now().toISOString(),
+          updated_at: now().toISOString(),
+          summary: editorial.summary || input.item.pergunta || input.item.conceito,
+          tags: Array.isArray(editorial.tags) && editorial.tags.length ? editorial.tags : ['design'],
+          aliases: Array.isArray(editorial.aliases) ? editorial.aliases : [],
+          academic_anchors:
+            Array.isArray(editorial.academic_anchors) && editorial.academic_anchors.length
+              ? editorial.academic_anchors
+              : ['Fonte da pauta'],
+          sources: [],
+          cross_references: Array.isArray(editorial.cross_references) ? editorial.cross_references : [],
+          distinction_criteria: [],
+          typed_relations: [],
+          forca_evidencia: editorial.forca_evidencia,
+          forca_evidencia_nota: editorial.forca_evidencia_nota,
+        } as VerbeteFrontmatter;
+
+        const acessadoEmPorUrl: Record<string, string> = {};
+        for (const f of input.fontes) acessadoEmPorUrl[f.url] = f.acessadoEm;
+        const stamped = applyRedacaoMetadata(rascunho, frontmatterBase, {
+          item: input.item,
+          acessadoEmPorUrl,
+          afirmacoesConferidas: relatorio.afirmacoesConferidas,
+          now: now(),
+        });
+
+        const zod = validateVerbete(stamped.markdown);
+        if (!zod.isValid || !zod.frontmatter) {
+          ultimoErro = `Hard gate Zod: ${zod.errors.join('; ')}`;
+          history.push({ attempt, passed: false, failureReason: ultimoErro });
+          console.warn(`❌ [Tentativa ${attempt}]: ${ultimoErro}`);
+          feedbackRedacao = { tentativa: attempt + 1, problemas: zod.errors, rascunhoAnterior: rascunho };
+          continue;
+        }
+
+        assertProntoParaPr(zod.frontmatter, input.item);
+        history.push({ attempt, passed: true });
+        console.log(
+          `✅ [Tentativa ${attempt}]: aprovado — ${relatorio.afirmacoesConferidas} afirmações conferidas, pronto para PR (rascunho).`
+        );
+        return {
+          success: true,
+          attemptsUsed: attempt,
+          afirmacoes,
+          finalMarkdown: stamped.markdown,
+          frontmatter: zod.frontmatter,
+          relatorio,
+          relatorioMarkdown: renderRelatorioVerificacao(input.item, relatorio),
+          history,
+        };
       } catch (err: any) {
-        // Auditor fora do ar / cota / adiamento adaptativo NÃO é defeito
-        // do rascunho: re-sintetizar queimaria outra chamada do
-        // lexicógrafo à toa. Propaga e o candidato volta à fila.
+        // Infra/orçamento: adia sem reprovar nem queimar tentativa.
         if (isDeferredError(err) || isTransientInfraError(String(err.message || err))) {
           throw err;
         }
-        const failureReason = `Erro ao executar auditoria: ${err.message}`;
-        console.warn(`❌ [Tentativa ${attempt}]: ${failureReason}`);
-
-        history.push({
-          attempt,
-          draftMarkdown,
-          passed: false,
-          failureReason,
-        });
-
-        if (attempt < this.maxAttempts) {
-          console.log(`⚠️ [Loop]: Reenviando automaticamente para o Lexicógrafo com feedback técnico...`);
-          feedback = {
-            attempt: attempt + 1,
-            auditorCritique: `O Auditor encontrou um erro técnico ao processar o rascunho anterior: ${err.message}. Reformule o documento de forma limpa com markdown padronizado.`,
-            previousDraft: draftMarkdown,
-          };
-          continue;
-        } else {
-          throw new Error(
-            `[Loop de Verificação Esgotado]: Falha técnica no Auditor Acadêmico após ${this.maxAttempts} tentativas.\nÚltimo erro: ${err.message}`
-          );
-        }
+        ultimoErro = err.message;
+        history.push({ attempt, passed: false, failureReason: ultimoErro });
+        console.warn(`❌ [Tentativa ${attempt}]: ${ultimoErro}`);
+        if (attempt >= this.maxAttempts) break;
+        // Erro de parse/schema da extração: re-extrai com feedback.
+        if (!afirmacoes) feedbackExtracao = ultimoErro;
+        else feedbackRedacao = { tentativa: attempt + 1, problemas: [ultimoErro] };
       }
-
-      if (auditResult.status !== 'APPROVED') {
-        const failureReason = `Reprovado pelo Auditor Acadêmico: ${auditResult.critique || 'Falta de ancoragem teórica ou escopo inválido'}`;
-        console.warn(`❌ [Tentativa ${attempt}]: ${failureReason}`);
-
-        history.push({
-          attempt,
-          draftMarkdown,
-          auditResult,
-          passed: false,
-          failureReason,
-        });
-
-        if (attempt < this.maxAttempts) {
-          console.log(`⚠️ [Loop]: Reenviando automaticamente para o Lexicógrafo com feedback do Auditor...`);
-          feedback = {
-            attempt: attempt + 1,
-            auditorCritique: auditResult.critique || 'Ancore o texto na literatura científica comprovada (Norman, Nielsen, Sweller).',
-            previousDraft: draftMarkdown,
-          };
-          continue;
-        } else {
-          throw new Error(
-            `[Loop de Verificação Esgotado]: O verbete foi reprovado pelo Auditor Acadêmico após ${this.maxAttempts} tentativas.\nÚltima crítica: ${auditResult.critique}`
-          );
-        }
-      }
-
-      console.log(`✅ [Tentativa ${attempt}]: Aprovado pelo Auditor Acadêmico! Âncoras:`, auditResult.academic_anchor_added);
-
-      // 3. VERIFICAÇÃO 2: Linter Determinístico Hard Gate (Zod Schema)
-      console.log(`🔍 [Tentativa ${attempt}]: Submetendo ao linter determinístico schema.ts (Zod)...`);
-      const zodResult = validateVerbete(draftMarkdown);
-
-      if (!zodResult.isValid || !zodResult.frontmatter) {
-        const failureReason = `Erro de formatação/schema (Zod): ${zodResult.errors.join('; ')}`;
-        console.warn(`❌ [Tentativa ${attempt}]: ${failureReason}`);
-
-        history.push({
-          attempt,
-          draftMarkdown,
-          auditResult,
-          zodResult,
-          passed: false,
-          failureReason,
-        });
-
-        if (attempt < this.maxAttempts) {
-          console.log(`⚠️ [Loop]: Reenviando automaticamente para o Lexicógrafo com erros de formatação do Zod...`);
-          feedback = {
-            attempt: attempt + 1,
-            zodErrors: zodResult.errors,
-            previousDraft: draftMarkdown,
-          };
-          continue;
-        } else {
-          throw new Error(
-            `[Loop de Verificação Esgotado]: Falha no Hard Gate do Zod após ${this.maxAttempts} tentativas.\nErros: ${zodResult.errors.join('\n')}`
-          );
-        }
-      }
-
-      console.log(`✅ [Tentativa ${attempt}]: Aprovado pelo linter Zod e todas as 5 seções obrigatórias presentes!`);
-
-      // VERIFICAÇÃO 2.5: travas determinísticas (23/12/2026) — título
-      // divergente do candidato e fonte de fixture nunca publicam.
-      const guardErrors: string[] = [];
-      if (input.expectedTitle && !titleMatchesCandidate(zodResult.frontmatter.title, input.expectedTitle)) {
-        guardErrors.push(`Título gerado "${zodResult.frontmatter.title}" diverge do candidato da fila "${input.expectedTitle}". O verbete deve ser sobre "${input.expectedTitle}", com esse título exato.`);
-      }
-      if (input.sourceUrl && isFixtureUrl(input.sourceUrl)) {
-        guardErrors.push(`Fonte de fixture bloqueada: ${input.sourceUrl}`);
-      }
-      for (const s of zodResult.frontmatter.sources ?? []) {
-        if (isFixtureUrl(s.url)) guardErrors.push(`Fonte de fixture no frontmatter bloqueada: ${s.url}. Deixe sources vazio; o código grava a fonte ingerida.`);
-      }
-      if (guardErrors.length) {
-        const failureReason = `[Trava de publicação]: ${guardErrors.join('; ')}`;
-        console.warn(`❌ [Tentativa ${attempt}]: ${failureReason}`);
-        history.push({ attempt, draftMarkdown, auditResult, zodResult, passed: false, failureReason });
-        if (attempt < this.maxAttempts) {
-          feedback = { attempt: attempt + 1, zodErrors: guardErrors, previousDraft: draftMarkdown };
-          continue;
-        }
-        throw new Error(`[Loop de Verificação Esgotado]: ${failureReason}`);
-      }
-
-      // 4. VERIFICAÇÃO 3: Semantic Integrity Gate (Objetivo 4)
-      console.log(`🛡️ [Tentativa ${attempt}]: Submetendo ao Semantic Integrity Gate...`);
-      const integrityResult = this.integrityGate.evaluate(zodResult.frontmatter, draftMarkdown);
-
-      if (!integrityResult.passed) {
-        const failureReason = `[Inconsistência Semântica]: ${integrityResult.criticalInconsistencies.join('; ')}`;
-        console.warn(`❌ [Tentativa ${attempt}]: ${failureReason}`);
-
-        history.push({
-          attempt,
-          draftMarkdown,
-          auditResult,
-          zodResult,
-          integrityResult,
-          passed: false,
-          failureReason,
-        });
-
-        if (attempt < this.maxAttempts) {
-          console.log(`⚠️ [Loop]: Reenviando automaticamente para o Lexicógrafo com feedback do Semantic Integrity Gate...`);
-          feedback = {
-            attempt: attempt + 1,
-            zodErrors: integrityResult.criticalInconsistencies,
-            previousDraft: draftMarkdown,
-          };
-          continue;
-        } else {
-          throw new Error(
-            `[Loop de Verificação Esgotado]: Reprovado pelo Semantic Integrity Gate após ${this.maxAttempts} tentativas.\nInconsistências:\n* ${integrityResult.criticalInconsistencies.join('\n* ')}`
-          );
-        }
-      }
-
-      console.log(`✅ [Tentativa ${attempt}]: Aprovado pelo Semantic Integrity Gate (Score: ${integrityResult.score}/100)!`);
-
-      // 5. SUCESSO COMPLETO: Consolidar Metadados no Frontmatter Canônico
-      const updatedFrontmatter: VerbeteFrontmatter = {
-        ...zodResult.frontmatter,
-        status: 'canonical',
-        audit: {
-          status: 'APPROVED',
-          auditor: 'llm-auditor-v1',
-          audited_at: new Date().toISOString(),
-          academic_anchor_added: auditResult.academic_anchor_added,
-          claims_audited: auditResult.claims_audited,
-          notes: `Aprovado pelo Auditor e Semantic Integrity Gate (Tentativa ${attempt}/${this.maxAttempts})`,
-        },
-      };
-
-      history.push({
-        attempt,
-        draftMarkdown,
-        auditResult,
-        zodResult,
-        integrityResult,
-        passed: true,
-      });
-
-      console.log(`🎉 [Loop de Verificação]: Verbete validado com sucesso na tentativa ${attempt}!`);
-
-      return {
-        success: true,
-        attemptsUsed: attempt,
-        finalMarkdown: draftMarkdown,
-        frontmatter: updatedFrontmatter,
-        auditResult,
-        integrityResult,
-        history,
-      };
     }
 
-    throw new Error(`[Loop de Verificação]: Limite de ${this.maxAttempts} tentativas atingido sem aprovação.`);
+    throw new Error(
+      `[Loop de Redação Esgotado]: "${input.item.conceito}" reprovado após ${this.maxAttempts} tentativas. Último problema: ${ultimoErro}`
+    );
   }
 }

@@ -20,7 +20,7 @@ plugins:
 
   - name: './src/plugins/plugin-academic-validator'
     config:
-      promptPath: './prompts/step3-academic-auditor.md'
+      promptPath: './prompts/step3-verificador.md'
       temperature: 0.1
       model: 'deepseek-reasoner' # Ou modelo independente verifier (ex: gpt-4o)
 
@@ -47,22 +47,20 @@ pipeline:
   stage1:
     name: 'Ingestão Determinística (plugin-ingestor)'
     deterministic: true
-    tools: ['firecrawl-mcp', 'vibevoice-asr']
+    tools: ['firecrawl-mcp']
     promptInjectionProtection: true
     allowGithubToken: false # Hard gate de segurança: Least Privilege
-    canonicalSources:
-      web: 7
-      audio: 'UXPodcast'
+    entrada: 'taxonomia/pauta.json (pauta humana; fila.json é banco de sugestões)'
 
   verificationLoop:
-    name: 'Loop de Refinamento e Validação (Generator-Verifier)'
+    name: 'Loop da redação: afirmações → redação → verificação (Generator-Verifier)'
     maxAttempts: 3
     generator:
       plugin: 'plugin-synthesizer'
       systemPrompt: './prompts/step2-lexicographer.md'
     verifier:
       plugin: 'plugin-academic-validator'
-      systemPrompt: './prompts/step3-academic-auditor.md'
+      systemPrompt: './prompts/step3-verificador.md'
       independentCall: true # Isolamento Generator-Verifier
     linter:
       module: './src/schema.ts'

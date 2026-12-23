@@ -60,9 +60,10 @@ const CANONICAL_FINGERPRINTS: Record<string, ConceptFingerprint> = {
 };
 
 /**
- * Semantic Integrity Gate (Hard Gate de Integridade Conceitual)
- * Cumpre o Objetivo 4: Avalia coerência estruturada entre Título, Definição,
- * Fundamentação, Taxonomia, Aliases e Âncoras Acadêmicas.
+ * Semantic Integrity Gate — FERRAMENTA LEGADA (formato antigo de 5
+ * seções). Fora do pipeline da redação desde 23/12/2026: quem confere
+ * verbete novo é a etapa 3 (trecho na fonte + DOI + título + 2º LLM).
+ * Mantido só para auditar verbetes legados já publicados.
  */
 export class SemanticIntegrityGate {
   /**

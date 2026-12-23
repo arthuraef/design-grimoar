@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadFila, filaSummary, selectNextCandidates } from './fila.js';
+import { loadFila, filaSummary } from './fila.js';
+import { loadPauta, selectNextPautaItem } from './pauta.js';
 import { ConceptLock } from './concept-lock.js';
 import { getLlmSwitchLog } from './llm-chain.js';
 import type { BatchCandidateOutcome } from './batch-report.js';
@@ -24,16 +25,22 @@ export function generateHealthReport(outcomes: BatchCandidateOutcome[] = []): st
     `Verbetes únicos publicados: **${lock.size}**`,
     '',
   ];
+  const pauta = loadPauta();
+  if (pauta) {
+    const selecao = selectNextPautaItem(pauta);
+    lines.push('## Pauta editorial (entrada humana)', '');
+    lines.push(`Próximo item pronto: **${selecao.item?.conceito || 'nenhum — rodada diária aguarda pauta pronta (pergunta + fontes + nota do curador)'}**`);
+    for (const item of pauta.itens) {
+      lines.push(`- ${item.conceito}: ${item.status}`);
+    }
+    lines.push('');
+  }
   if (fila) {
-    lines.push('## Fila editorial por domínio', '', '| Domínio | Total | Concluídos | Pendentes | Fonte pendente |', '|---|---:|---:|---:|---:|');
+    lines.push('## Banco de sugestões (fila.json, seleção automática desligada)', '', '| Domínio | Total | Concluídos | Pendentes | Fonte pendente |', '|---|---:|---:|---:|---:|');
     for (const row of filaSummary(fila)) {
       lines.push(`| ${row.dominio} | ${row.total} | ${row.concluidos} | ${row.pendentes} | ${row.fontePendente} |`);
     }
-    const next = selectNextCandidates(fila, 1, {});
-    lines.push('', `Próximo candidato: **${next.candidates[0]?.conceito || '—'}** (${next.dominioAtual || 'fila esgotada'})`);
-    if (next.dominiosEsgotados.length) {
-      lines.push('', '## Reposição assistida', '', `Domínios esgotados aguardando novos candidatos aprovados pelo Arthur: ${next.dominiosEsgotados.join(', ')}.`);
-    }
+    lines.push('');
   }
   const dlqPath = path.resolve('taxonomia/.failed-urls.json');
   if (fs.existsSync(dlqPath)) {
@@ -94,9 +101,9 @@ export async function raiseFailureAlert(outcomes: BatchCandidateOutcome[]): Prom
   // o sistema se adaptou, não há nada para o Arthur fazer.
   const failures = outcomes.filter((o) => !o.success && !o.deferred);
   if (!failures.length) return;
-  // Cooldown persistido por assinatura: o cron roda a cada 20 min e a
-  // mesma falha não pode virar 72 issues/dia (limite da API do GitHub
-  // com GITHUB_TOKEN é 1.000 req/h por repo; o problema aqui é ruído).
+  // Cooldown persistido por assinatura: a mesma falha não vira issue
+  // repetida a cada rodada diária (limite da API do GitHub com
+  // GITHUB_TOKEN é 1.000 req/h por repo; o problema aqui é ruído).
   const fingerprint = failures.map((f) => f.conceptName).sort().join('|');
   const ledger = getUsageLedger();
   const cooldownMs = parseInt(process.env.GRIMOAR_ALERT_COOLDOWN_MS || String(6 * 3600_000), 10);
@@ -107,7 +114,7 @@ export async function raiseFailureAlert(outcomes: BatchCandidateOutcome[]): Prom
   ledger.recordAlert(fingerprint);
   const title = `[Curador] Falha na rodada: ${failures.map((f) => f.conceptName).join(', ')}`;
   const body = [
-    'A rodada do curador autônomo falhou para:',
+    'A rodada diária da redação falhou para:',
     '',
     ...failures.map((f) => `- **${f.conceptName}** (${f.url}): ${(f.errors || []).join('; ')}`),
     '',

@@ -262,21 +262,38 @@ Estudos de percepção ecológica de James J. Gibson.
   assert(affordanceCanonicalEval.criticalInconsistencies.length === 0, 'affordance.md não deve conter nenhuma inconsistência crítica');
 
   // --------------------------------------------------------------------------
-  // TESTE 3: AUDITOR ACADÊMICO DETERMINÍSTICO — RASTREABILIDADE EPISTÊMICA
+  // TESTE 3: VERIFICADOR DETERMINÍSTICO (fallback offline do 2º LLM)
   // --------------------------------------------------------------------------
-  console.log('\n--- TESTE 3: Auditor Acadêmico Epistêmico (Anti-Name-Dropping) ---');
+  console.log('\n--- TESTE 3: Verificador determinístico (citação e nota do curador) ---');
 
-  const deterministicAuditFail = academicValidator.deterministicAudit(contaminatedChimeraMarkdown);
-  assert(deterministicAuditFail.status === 'REJECTED', 'deterministicAudit deve rejeitar chimera conceitual');
-  assert(deterministicAuditFail.claims_audited !== undefined, 'Auditoria deve registrar claims_audited estruturadas');
-  assert(
-    deterministicAuditFail.claims_audited?.some(c => c.verified === false) ?? false,
-    'claims_audited deve conter veredito verified=false para afirmação contaminada'
-  );
-
-  const deterministicAuditPass = academicValidator.deterministicAudit(affordanceCanonicalFile);
-  assert(deterministicAuditPass.status === 'APPROVED', 'deterministicAudit deve aprovar verbete canônico com âncoras válidas');
-  assert(deterministicAuditPass.academic_anchor_added.length > 0, 'Auditor deve registrar âncoras acadêmicas aprovadas');
+  const itemTeste: any = {
+    conceito: 'Affordance', slug: 'affordance', pergunta: 'Pergunta de teste?',
+    fonte_primaria: null, fonte_secundaria: null,
+    dominio: '02-ux-interaction-design', subdominio: '02-affordances-e-signifiers',
+    nota_curador: 'nota', status: 'pronta',
+  };
+  const afirmacoesTeste: any[] = [
+    { id: 'A1', texto: 'Afirmação ancorada de teste.', trecho: 'trecho literal de teste', fonte: 'primaria' },
+  ];
+  const semPlaceholder = academicValidator.deterministicAudit({
+    item: itemTeste,
+    afirmacoes: afirmacoesTeste,
+    rascunhoMarkdown: '## Em essência\nTexto [A1].\n\n## Nota do curador\n\nNota escrita pelo LLM.',
+  });
+  assert(semPlaceholder.status === 'REJECTED', 'nota escrita pelo LLM (sem placeholder) reprova');
+  const citacaoInventada = academicValidator.deterministicAudit({
+    item: itemTeste,
+    afirmacoes: afirmacoesTeste,
+    rascunhoMarkdown: '## Em essência\nTexto [A9].\n\n## Nota do curador\n\n{{NOTA_CURADOR}}',
+  });
+  assert(citacaoInventada.status === 'REJECTED', 'citação [A9] fora da lista reprova');
+  assert(citacaoInventada.sem_apoio.length > 0, 'sem_apoio aponta o problema');
+  const okVerificador = academicValidator.deterministicAudit({
+    item: itemTeste,
+    afirmacoes: afirmacoesTeste,
+    rascunhoMarkdown: '## Em essência\nTexto [A1].\n\n## Nota do curador\n\n{{NOTA_CURADOR}}',
+  });
+  assert(okVerificador.status === 'APPROVED', 'rascunho ancorado com placeholder aprova');
 
   // --------------------------------------------------------------------------
   // TESTE 4: PUBLISHER GATE — ISOLAMENTO EM STAGING & EXCLUSÃO PÚBLICA

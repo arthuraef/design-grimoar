@@ -47,12 +47,15 @@ export function listPublishedConcepts(taxonomyDir: string = 'taxonomia'): Publis
       else if (entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'README.md' && entry.name !== 'RELATORIO-SAUDE.md' && !entry.name.startsWith('template-')) {
         const content = fs.readFileSync(full, 'utf-8');
         // Fonte única de contagem: só verbete publicado de verdade
-        // (canonical/audited + audit APPROVED, com title/domain no
+        // (legado canonical/audited + audit APPROVED, ou redação
+        // 'revisado' pós-merge, com title/domain no
         // frontmatter). Antes, RELATORIO-SAUDE.md e arquivos sem
         // frontmatter inflavam a contagem da saúde (23 vs 21 da home).
         const status = content.match(/^status:\s*["']?([^"'\n]+)["']?\s*$/m)?.[1]?.trim();
         const auditStatus = content.match(/^audit:\s*\n\s+status:\s*["']?([^"'\n]+)["']?/m)?.[1]?.trim();
-        if (!((status === 'canonical' || status === 'audited') && auditStatus === 'APPROVED')) continue;
+        const publicadoLegado = (status === 'canonical' || status === 'audited') && auditStatus === 'APPROVED';
+        const publicadoRedacao = status === 'revisado';
+        if (!(publicadoLegado || publicadoRedacao)) continue;
         if (!/^title:/m.test(content) || !/^domain:/m.test(content)) continue;
         const title = content.match(/^title:\s*["']?([^"'\n]+)["']?\s*$/m)?.[1]?.trim() || path.basename(entry.name, '.md');
         const slug = content.match(/^slug:\s*["']?([^"'\n]+)["']?\s*$/m)?.[1]?.trim() || path.basename(entry.name, '.md');

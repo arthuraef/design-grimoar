@@ -195,17 +195,21 @@ async function main() {
     console.log('✅ Ingestor não contorna robots/pausa do host via reserva');
   }
 
-  // --- Loop de verificação: auditor transitório não re-sintetiza ---
+  // --- Loop da redação: verificador transitório não re-redige ---
   {
-    let synthCalls = 0;
+    let redacaoCalls = 0;
     const loop = new VerificationLoopController({
       maxAttempts: 3,
-      synthesizer: { synthesize: async () => { synthCalls++; return 'rascunho'; } } as any,
-      validator: { validate: async () => { throw new DeferredError('auditor em cooldown', 'global'); } } as any,
+      deps: {
+        extrair: async () => [{ id: 'A1', texto: 'afirmação de teste longa', trecho: 'trecho literal de teste', fonte: 'primaria' }] as any,
+        redigir: async () => { redacaoCalls++; return 'rascunho'; },
+        verificar: async () => { throw new DeferredError('verificador em cooldown', 'global'); },
+      },
     });
-    await assert.rejects(loop.runLoop({ mode: 'CREATE', sourceContent: 'x' }), (err: any) => isDeferredError(err));
-    assert.strictEqual(synthCalls, 1, 'sem re-síntese queimando chamada do lexicógrafo');
-    console.log('✅ Auditor indisponível: adia sem re-sintetizar');
+    const item: any = { conceito: 'Teste', slug: 'teste', pergunta: 'Pergunta?', fonte_primaria: null, fonte_secundaria: null, dominio: '01-psicologia-cognitiva', subdominio: 'x', nota_curador: 'nota', status: 'pronta' };
+    await assert.rejects(loop.runLoop({ item, fontes: [] }), (err: any) => isDeferredError(err));
+    assert.strictEqual(redacaoCalls, 1, 'sem re-redação queimando chamada do lexicógrafo');
+    console.log('✅ Verificador indisponível: adia sem re-redigir');
   }
 
   // --- Rodada só com adiamentos não é falha (workflow verde) ---
