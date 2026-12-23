@@ -36,6 +36,11 @@ jobs:
         id: pages
         uses: actions/configure-pages@v4
 
+      - name: Testes do curador (trava antes de publicar)
+        run: |
+          npm ci
+          npm test
+
       - name: Instalar Dependências do Front-end
         run: |
           cd docs && npm ci
