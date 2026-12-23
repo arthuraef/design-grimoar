@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert';
 import { extractArticleFromHtml, assessContentQuality, isPathAllowedByRobots } from './plugins/plugin-ingestor/local-scraper.js';
-import { loadFila, selectNextCandidates } from './utils/fila.js';
+import { loadFila, selectNextCandidates, forceFilaDomain, publishedCountByDomain } from './utils/fila.js';
 import { ConceptLock, conceptKey } from './utils/concept-lock.js';
 import { buildProviderChain, callLlmChain } from './utils/llm-chain.js';
 import { DeadLetterQueue, isTransientInfraError } from './utils/dead-letter-queue.js';
@@ -37,7 +37,9 @@ async function main() {
   assert.strictEqual(conceptKey('fittss-law'), conceptKey("Fitts's Law"), 'slug duplicado normalizado');
   assert.strictEqual(lock.isPublished('Mental Models'), true, 'plural barrado (Mental Model já publicado)');
   const next = selectNextCandidates(fila!, 1, {});
-  assert.strictEqual(next.dominioAtual, '03-ui-visual-design', 'equilíbrio: domínio vazio primeiro');
+  const counts = publishedCountByDomain();
+  const minCount = Math.min(...fila!.dominios.map((d) => counts.get(d.dominio) ?? 0));
+  assert.strictEqual(counts.get(next.dominioAtual!) ?? 0, minCount, 'equilíbrio: domínio menos populado primeiro');
   assert.ok(next.candidates[0].conceito.length > 0, 'próximo candidato existe (nome muda conforme a fila viva)');
   const lote = selectNextCandidates(fila!, 5, {});
   assert.ok(new Set(lote.candidates.map((c) => c.dominio)).size >= 3, 'rodízio equilibrado: lote espalha entre domínios');
@@ -57,7 +59,24 @@ async function main() {
   assert.strictEqual(feedback.status, 'concluido', 'Feedback & Haptics concluído na fila viva');
   const domain07 = fila!.dominios.find((d) => d.dominio === '07-ia-e-design');
   assert.strictEqual(domain07?.candidatos.length, 20, 'domínio 07 com 20 candidatos');
-  console.log('✅ Fase 2/3: fila por domínio, trava e Domínio 07');
+  // Regressão 23/12/2026: domínio do candidato da fila é a verdade.
+  // Candidato do 03 publica no 03 mesmo se o LLM disser 02 (era assim
+  // que User Interview/Usability Testing/AI caíam todos no 02).
+  const llmMd = '---\ntitle: "Spatial Layout"\nslug: "spatial-layout"\ndomain: "02-ux-interaction-design"\nsubdomain: "spatial-computing"\n---\n\ncorpo';
+  const forced = forceFilaDomain(
+    llmMd,
+    { domain: '02-ux-interaction-design', subdomain: 'spatial-computing' },
+    { dominio: '03-ui-visual-design', subdominio: 'layout-e-grade' }
+  );
+  assert.strictEqual(forced.changed, true, 'divergência LLM×fila detectada');
+  assert.strictEqual(forced.frontmatter.domain, '03-ui-visual-design', 'frontmatter forçado para o domínio da fila');
+  assert.strictEqual(forced.frontmatter.subdomain, 'layout-e-grade', 'subdomínio forçado para o da fila');
+  assert.ok(forced.markdown.includes('domain: "03-ui-visual-design"'), 'markdown reescrito com domínio da fila');
+  assert.ok(forced.markdown.includes('subdomain: "layout-e-grade"'), 'markdown reescrito com subdomínio da fila');
+  assert.ok(!forced.markdown.includes('02-ux-interaction-design'), 'domínio do LLM não sobra no arquivo');
+  const noop = forceFilaDomain(llmMd, { domain: '02-ux-interaction-design', subdomain: 'spatial-computing' }, undefined);
+  assert.strictEqual(noop.changed, false, 'sem candidato da fila, nada muda');
+  console.log('✅ Fase 2/3: fila por domínio, trava, Domínio 07 e domínio forçado da fila');
 
   // Fase 4 — vetores locais versionados
   const store = new LocalVectorStore();

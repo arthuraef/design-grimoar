@@ -24,6 +24,7 @@ export interface CandidateSource {
   isAudio?: boolean;
   conceptName: string;
   expectedDomain?: string;
+  expectedSubdomain?: string;
 }
 
 /**
@@ -354,6 +355,7 @@ export class ProcessedUrlsTracker {
         isAudio: c.isAudio,
         conceptName: c.conceito,
         expectedDomain: c.dominio,
+        expectedSubdomain: c.subdominio,
       }));
     }
     const batch: CandidateSource[] = [];

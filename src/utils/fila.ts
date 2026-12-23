@@ -188,3 +188,50 @@ export function markCandidateConcluido(
   }
   return changed;
 }
+
+export interface ExpectedDomain {
+  dominio?: string;
+  subdominio?: string;
+}
+
+/**
+ * O domínio do candidato da fila é a verdade editorial — nunca o que o
+ * LLM retorna. Incidente 23/12/2026: expectedDomain era definido na
+ * seleção e nunca consumido; o lexicógrafo arquivava quase tudo em
+ * 02-ux-interaction-design (User Interview/Usability Testing do 05,
+ * Artificial Intelligence do 07, Spatial Layout do 03...), então o
+ * balanceamento existia na fila mas nunca aparecia no site.
+ * Reescreve domain/subdomain no frontmatter e no objeto, de forma
+ * determinística, antes da publicação.
+ */
+export function forceFilaDomain<T extends { domain: string; subdomain: string }>(
+  markdown: string,
+  frontmatter: T,
+  expected: ExpectedDomain | undefined
+): { markdown: string; frontmatter: T; changed: boolean } {
+  if (!expected?.dominio && !expected?.subdominio) {
+    return { markdown, frontmatter, changed: false };
+  }
+  const next = { ...frontmatter };
+  let changed = false;
+  if (expected.dominio && next.domain !== expected.dominio) {
+    next.domain = expected.dominio;
+    changed = true;
+  }
+  if (expected.subdominio && next.subdomain !== expected.subdominio) {
+    next.subdomain = expected.subdominio;
+    changed = true;
+  }
+  if (!changed) return { markdown, frontmatter: next, changed: false };
+
+  const setField = (md: string, field: string, value: string): string => {
+    const re = new RegExp(`^(${field}:\\s*)["']?[^"'\\n]*["']?\\s*$`, 'm');
+    if (re.test(md)) return md.replace(re, `$1"${value}"`);
+    // Sem o campo: insere logo após a abertura do frontmatter.
+    return md.replace(/^---\n/, `---\n${field}: "${value}"\n`);
+  };
+  let out = markdown;
+  if (expected.dominio) out = setField(out, 'domain', expected.dominio);
+  if (expected.subdominio) out = setField(out, 'subdomain', expected.subdominio);
+  return { markdown: out, frontmatter: next, changed: true };
+}

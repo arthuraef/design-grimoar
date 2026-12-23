@@ -19,6 +19,7 @@ import {
 } from './utils/batch-report.js';
 import { writeHealthReport, raiseFailureAlert } from './utils/observability.js';
 import { adaptBatchPlan, getUsageLedger, isDeferredError, isRobotsDisallowed } from './utils/resiliencia.js';
+import { forceFilaDomain, ExpectedDomain } from './utils/fila.js';
 
 dotenv.config();
 
@@ -115,7 +116,7 @@ export class GrimoarOrchestrator {
    * 4. Publicação Atômica (Git commit/push + pgvector update + AppFlowy sync)
    * 5. Confirmação do Hash e Notificação Hermes Agent para dispositivo
    */
-  async processContentToVerbete(urlOrSource: string, isAudio: boolean = false): Promise<PipelineExecutionResult & { commitHash?: string }> {
+  async processContentToVerbete(urlOrSource: string, isAudio: boolean = false, expected?: ExpectedDomain): Promise<PipelineExecutionResult & { commitHash?: string }> {
     console.log(`\n======================================================`);
     console.log(`🚀 Iniciando Pipeline Design Grimoar para: ${urlOrSource}`);
     console.log(`======================================================\n`);
@@ -173,6 +174,17 @@ export class GrimoarOrchestrator {
         stage: 3,
         errors: [err.message],
       };
+    }
+
+    // Domínio da fila é a verdade editorial: o LLM não decide onde o
+    // verbete mora (incidente 23/12/2026 — tudo caía no domínio 02).
+    const forced = forceFilaDomain(loopResult.finalMarkdown, loopResult.frontmatter, expected);
+    if (forced.changed) {
+      console.log(
+        `📚 [Fila]: Domínio forçado para ${forced.frontmatter.domain}/${forced.frontmatter.subdomain} ` +
+          `(LLM havia retornado ${loopResult.frontmatter.domain}/${loopResult.frontmatter.subdomain}).`
+      );
+      loopResult = { ...loopResult, frontmatter: forced.frontmatter, finalMarkdown: forced.markdown };
     }
 
     // ETAPA 5: Publicação Atômica (Git Commit/Push + Atualização Vetorial no pgvector + AppFlowy Sync)
@@ -435,7 +447,10 @@ export class GrimoarOrchestrator {
 
         console.log(`\n▶️ Processando candidato ${i + 1}/${candidates.length} (lote ${successes}/${plan.batchSize}): "${candidate.conceptName}"...`);
         try {
-          const result = await this.processContentToVerbete(candidate.url, Boolean(candidate.isAudio));
+          const result = await this.processContentToVerbete(candidate.url, Boolean(candidate.isAudio), {
+              dominio: candidate.expectedDomain,
+              subdominio: candidate.expectedSubdomain,
+            });
           if (result.success) {
             tracker.markAsProcessed(
               candidate.url,
