@@ -29,7 +29,8 @@
     "https://ixdf.org/literature/topics/ai",
     "https://www.nngroup.com/articles/user-interviews/",
     "https://www.nngroup.com/articles/usability-testing-101/",
-    "https://m3.material.io/"
+    "https://m3.material.io/",
+    "https://m3.material.io/foundations/elevation/overview"
   ],
   "history": [
     {
@@ -241,6 +242,13 @@
       "title": "Material Design",
       "sourceId": "existing-file",
       "processedAt": "2026-11-06T00:00:00Z"
+    },
+    {
+      "url": "https://m3.material.io/foundations/elevation/overview",
+      "slug": "elevation-and-surface-light",
+      "title": "Elevation and Surface Light",
+      "sourceId": "material-design",
+      "processedAt": "2026-12-23T21:16:25.533Z"
     }
   ]
 }

@@ -237,7 +237,7 @@
           "sourceId": "material-design",
           "dominio": "04-design-systems",
           "subdominio": "componentes",
-          "status": "pendente",
+          "status": "concluido",
           "nota": "Devolvido à fila em 23/12/2026: a rodada anterior publicou 'Material Design' no lugar dele (despublicado)."
         },
         {
@@ -266,7 +266,7 @@
           "sourceId": "material-design",
           "dominio": "04-design-systems",
           "subdominio": "componentes",
-          "status": "despublicado",
+          "status": "concluido",
           "nota": "Despublicado 23/12/2026: publicado no lugar do candidato Elevation and Surface Light (título divergente)."
         }
       ]
