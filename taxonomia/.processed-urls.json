@@ -28,7 +28,8 @@
     "https://www.interaction-design.org/literature/topics/artificial-intelligence",
     "https://ixdf.org/literature/topics/ai",
     "https://www.nngroup.com/articles/user-interviews/",
-    "https://www.nngroup.com/articles/usability-testing-101/"
+    "https://www.nngroup.com/articles/usability-testing-101/",
+    "https://m3.material.io/"
   ],
   "history": [
     {
@@ -233,6 +234,13 @@
       "title": "Usability Testing",
       "sourceId": "nngroup",
       "processedAt": "2026-12-23T01:45:36.434Z"
+    },
+    {
+      "url": "https://m3.material.io/",
+      "slug": "material-design",
+      "title": "Material Design",
+      "sourceId": "existing-file",
+      "processedAt": "2026-11-06T00:00:00Z"
     }
   ]
 }
