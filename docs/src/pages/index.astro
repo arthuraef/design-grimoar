@@ -1,23 +1,12 @@
 ---
 import NotionLayout from '../layouts/NotionLayout.astro';
 import { getCollection } from 'astro:content';
+import { dedupePublished } from '../lib/concept-key';
 
 let allVerbetes: any[] = [];
 try {
   const rawVerbetes = await getCollection('docs');
-  const approved = rawVerbetes.filter((v: any) => {
-    const status = v.data?.status;
-    const auditStatus = v.data?.audit?.status;
-    return (status === 'canonical' || status === 'audited') && auditStatus === 'APPROVED';
-  });
-  // Contagem honesta: um verbete por título, sem inflar com duplicatas de curadoria
-  const seen = new Set<string>();
-  allVerbetes = approved.filter((v: any) => {
-    const key = (v.data?.title || v.id).toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  allVerbetes = dedupePublished(rawVerbetes);
 } catch (e) {
   allVerbetes = [];
 }
@@ -131,7 +120,7 @@ const domainCode = (id: string) => domains.find((d) => d.id === id)?.code || '�
       <h2 class="g-section-title" data-i18n="home.tax_title">Taxonomia Canônica &amp; Domínios Oficiais</h2>
       <p class="g-section-desc" data-i18n="home.tax_desc">
         O Grimoar organiza o conhecimento em 7 domínios estruturais. Cada verbete é sintetizado de fontes canônicas
-        e auditado rigorosamente pela academia antes da publicação.
+        e verificado contra a fonte antes da publicação.
       </p>
 
       <div class="g-rows">

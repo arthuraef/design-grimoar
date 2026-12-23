@@ -17,7 +17,9 @@ export interface FilaCandidate {
   sourceId: string;
   dominio: string;
   subdominio: string;
-  status: 'concluido' | 'pendente' | 'fonte-pendente-verificacao';
+  status: 'concluido' | 'pendente' | 'fonte-pendente-verificacao' | 'despublicado';
+  /** Motivo registrado (ex.: despublicado em 23/12/2026). */
+  nota?: string;
   isAudio?: boolean;
 }
 
@@ -101,8 +103,8 @@ export function selectNextCandidates(
   for (const domain of ordered) {
     const list: FilaCandidate[] = [];
     for (const candidate of domain.candidatos) {
-      if (candidate.status === 'concluido') continue;
-      if (candidate.status === 'fonte-pendente-verificacao' || !candidate.url) continue;
+      // Só 'pendente' é elegível: concluido/despublicado/fonte-pendente nunca republicam.
+      if (candidate.status !== 'pendente' || !candidate.url) continue;
       if (isProcessedUrl(candidate.url)) {
         barrados.push(candidate.conceito);
         continue;
@@ -192,6 +194,8 @@ export function markCandidateConcluido(
 export interface ExpectedDomain {
   dominio?: string;
   subdominio?: string;
+  /** Conceito do candidato: título gerado divergente bloqueia. */
+  conceito?: string;
 }
 
 /**

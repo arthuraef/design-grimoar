@@ -14,6 +14,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { LocalVectorStore, cosineSimilarity } from './utils/local-embeddings.js';
 import { generateHealthReport } from './utils/observability.js';
+import { isFixtureUrl, titleMatchesCandidate, applyDeterministicMetadata, assertPublishable } from './utils/publicacao.js';
+import { UsageLedger, adaptBatchPlan } from './utils/resiliencia.js';
 
 async function main() {
   // Fase 1 — fixture real (lawsofux.com/peak-end-rule)
@@ -125,6 +127,52 @@ async function main() {
   assert.ok(report.includes('Relatório de Saúde'), 'relatório gerado');
   assert.ok(report.includes('07-ia-e-design'), 'relatório cobre o domínio 07');
   console.log('✅ Fase 5: relatório de saúde');
+
+  // Correções 23/12/2026 (análise externa): travas de publicação
+  assert.strictEqual(isFixtureUrl('https://example.com/sweller'), true, 'example.com é fixture');
+  assert.strictEqual(isFixtureUrl('https://m3.material.io/foundations/elevation/overview'), false, 'fonte real não é fixture');
+  assert.strictEqual(titleMatchesCandidate('Material Design', 'Elevation and Surface Light'), false, 'título divergente bloqueado');
+  assert.strictEqual(titleMatchesCandidate('Elevation and Surface Light', 'Elevation and Surface Light'), true);
+  assert.strictEqual(titleMatchesCandidate("Fitts's Law", 'Fitts Law'), true, 'normalização de apóstrofo');
+  const fm: any = {
+    title: 'Elevation and Surface Light', slug: 'elevation-and-surface-light', id: 'x',
+    domain: '04-design-systems', subdomain: 'componentes', status: 'canonical', version: '1.0.0',
+    created_at: '2026-11-06T00:00:00Z', updated_at: '2026-11-06T00:00:00Z', summary: 'resumo qualquer aqui',
+    tags: ['ds'], aliases: [], academic_anchors: ['Google (2014)'],
+    audit: { status: 'APPROVED', auditor: 'academic-auditor-v1', audited_at: '2026-11-06T00:00:00Z', academic_anchor_added: [] },
+    sources: [{ title: 'inventada', url: 'https://example.com/x', type: 'article', accessed_at: '2026-11-06' }],
+    cross_references: [],
+  };
+  const stamped = applyDeterministicMetadata('---\ntitle: "Elevation and Surface Light"\n---\n\n# 1. Definição Canônica\ncorpo', fm, {
+    sourceUrl: 'https://m3.material.io/foundations/elevation/overview',
+    sourceTitle: 'Elevation and Surface Light',
+    now: new Date('2026-12-23T20:00:00Z'),
+  });
+  assert.ok(!stamped.markdown.includes('2026-11-06'), 'data do prompt não sobrevive');
+  assert.ok(!stamped.markdown.includes('example.com'), 'fonte inventada não sobrevive');
+  assert.ok(stamped.markdown.includes('https://m3.material.io/foundations/elevation/overview'), 'fonte ingerida gravada pelo código');
+  assert.strictEqual(stamped.frontmatter.audit.auditor, 'llm-auditor-v1', 'auditor nomeado honestamente');
+  assert.strictEqual(stamped.frontmatter.created_at, '2026-12-23T20:00:00.000Z');
+  assert.throws(() => assertPublishable({ ...fm, title: 'Material Design', sources: [] }, { conceito: 'Elevation and Surface Light' }), /diverge/);
+  assert.throws(() => assertPublishable(fm, {}), /fixture/);
+  // Orçamento: flash cheio (12/12) com flash-lite livre na cadeia não adia
+  const ledgerPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-')), 'uso.json');
+  const ledger = new UsageLedger(ledgerPath, {} as any);
+  const base = 'https://generativelanguage.googleapis.com/v1beta/openai';
+  for (let i = 0; i < 12; i++) ledger.recordLlmCall(base, 'gemini-3.5-flash');
+  const ratio = ledger.llmChainRatio([[{ baseUrl: base, model: 'gemini-3.5-flash' }, { baseUrl: base, model: 'gemini-3.5-flash-lite' }]]);
+  assert.strictEqual(ratio, 0, 'cadeia usa o modelo livre da reserva');
+  assert.strictEqual(adaptBatchPlan({ requestedBatch: 1, requestedMaxAttempts: 3, worstLlmRatio: ratio }).deferred, false, 'rodada não adia com reserva livre');
+  // Despublicados não voltam; Elevation voltou à fila
+  const fila2 = loadFila()!;
+  const all = fila2.dominios.flatMap((d) => d.candidatos);
+  assert.strictEqual(all.find((c) => c.conceito === 'Elevation and Surface Light')?.status, 'pendente', 'Elevation devolvido à fila');
+  for (const nome of ['Cognitive Load', 'Laws of UX', 'Material Design', 'Feedback']) {
+    assert.strictEqual(all.find((c) => c.conceito === nome)?.status, 'despublicado', nome + ' registrado despublicado');
+  }
+  const sel = selectNextCandidates(fila2, 10, {});
+  assert.ok(!sel.candidates.some((c) => ['Cognitive Load', 'Laws of UX', 'Material Design', 'Feedback'].includes(c.conceito)), 'despublicado nunca é selecionado');
+  console.log('✅ Travas 23/12: título, fixture, metadados do código, orçamento com reserva, despublicados');
 
   console.log('\nTodos os testes da reestruturação passaram.');
 }

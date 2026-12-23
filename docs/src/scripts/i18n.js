@@ -185,8 +185,8 @@ export const I18N_DATA = {
       'en': 'Canonical Taxonomy & Official Domains',
     },
     'home.tax_desc': {
-      'pt-BR': 'O Grimoar organiza o conhecimento em 7 domínios estruturais. Cada verbete é sintetizado de fontes canônicas e auditado rigorosamente pela academia antes da publicação.',
-      'en': 'The Grimoar organizes knowledge across 6 structural domains. Each verbete is synthesized from canonical sources and rigorously audited by academia before publication.',
+      'pt-BR': 'O Grimoar organiza o conhecimento em 7 domínios estruturais. Cada verbete é sintetizado de fontes canônicas e verificado contra a fonte antes da publicação.',
+      'en': 'The Grimoar organizes knowledge across 7 structural domains. Each verbete is synthesized from canonical sources and verified against its source before publication.',
     },
     'home.featured_title': {
       'pt-BR': 'Verbetes em Destaque',

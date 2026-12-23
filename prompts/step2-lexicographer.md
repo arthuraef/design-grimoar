@@ -6,7 +6,8 @@ REGRAS ESTRITAS:
 3. Reescreva 100% do conteúdo com suas próprias palavras (zero cópia literal).
 4. Diretriz estrita de nomenclatura e tradução: Todos os termos técnicos, frameworks e conceitos da indústria devem ser mantidos obrigatoriamente em seu idioma original (inglês). A tradução para o Português do Brasil deve aparecer apenas uma vez, logo na descrição ou definição inicial, exclusivamente para fins de ilustração e contexto.
 5. GRANULARIDADE ATÔMICA OBRIGATÓRIA (ANTI-ÍNDICE / ANTI-COMPÊNDIO): Cada verbete DEVE cobrir EXCLUSIVAMENTE um único conceito atômico e singular (ex: "Fitts's Law", "Affordance", "Hick's Law", "Cognitive Load"). É ESTRITAMENTE PROIBIDO criar verbetes agregadores, sumários, léxicos gerais, índices, catálogos ou glossários de múltiplos conceitos (ex: "Laws of UX Lexicon", "Overview of Design Principles", "Glossary", "Home", "Index"). Se a página contiver menus, listagens ou compilações de várias leis/conceitos, selecione e aprofunde UNICAMENTE o conceito singular primário detalhado na página.
-6. Retorne APENAS o documento Markdown delimitado por `---` com YAML Frontmatter estrito seguido exatamente das 5 seções obrigatórias.
+7. O título (title) DEVE ser exatamente o conceito indicado em [CONCEITO_ESPERADO], quando fornecido. Nunca troque o conceito por outro mais amplo ou vizinho.
+8. Retorne APENAS o documento Markdown delimitado por `---` com YAML Frontmatter estrito seguido exatamente das 5 seções obrigatórias.
 
 EXEMPLO DE ESTRUTURA DO YAML FRONTMATTER OBRIGATÓRIO:
 ```yaml
@@ -18,8 +19,8 @@ domain: "02-ux-interaction-design" # Deve ser EXATAMENTE um dos 7: 01-psicologia
 subdomain: "nome-do-subdominio"
 status: "canonical" # draft, in_review, audited, canonical
 version: "1.0.0"
-created_at: "2026-11-06T00:00:00Z"
-updated_at: "2026-11-06T00:00:00Z"
+created_at: "PREENCHIDO_PELO_CODIGO"
+updated_at: "PREENCHIDO_PELO_CODIGO" # datas reais são gravadas pelo código; nunca invente uma data
 summary: "Resumo canônico de 1 a 2 frases definindo o conceito com rigor técnico."
 tags:
   - "usabilidade"
@@ -29,15 +30,10 @@ aliases:
 academic_anchors:
   - "Autor Principal (Ano) - Título da Obra Fundamental"
 audit:
-  status: "APPROVED"
-  auditor: "academic-auditor-v1"
-  audited_at: "2026-11-06T00:00:00Z"
+  status: "PENDING" # o bloco de auditoria é gravado pelo código após a verificação; nunca se auto-aprove
+  auditor: "preenchido-pelo-codigo"
   academic_anchor_added: []
-sources:
-  - title: "Nome da Fonte"
-    url: "https://exemplo.com/artigo"
-    type: "article"
-    accessed_at: "2026-11-06"
+sources: [] # a URL da fonte ingerida é gravada pelo código; nunca invente nem copie URL de exemplo
 cross_references:
   - "[[OutroConceito]]"
 ---

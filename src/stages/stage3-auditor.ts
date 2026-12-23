@@ -13,6 +13,8 @@ export async function runAcademicAuditor(
     apiKey?: string;
     model?: string;
     baseUrl?: string;
+    sourceContent?: string;
+    expectedTitle?: string;
   }
 ): Promise<AcademicAuditResult> {
   const promptPath = path.resolve('prompts/step3-academic-auditor.md');
@@ -30,7 +32,12 @@ export async function runAcademicAuditor(
     throw new Error('Chave de API (OPENAI_API_KEY ou DEEPSEEK_API_KEY) necessária para a Etapa 3 (Auditor).');
   }
 
-  const userMessage = `Por favor, audite rigorosamente o rascunho de verbete abaixo segundo seus critérios acadêmicos e retorne o JSON estrito:\n\n${draftMarkdown}`;
+  const userMessage = [
+    'Aprove ou reprove o rascunho conferindo cada afirmação contra a fonte ingerida. Não reescreva o texto. Retorne o JSON estrito.',
+    ...(options?.expectedTitle ? [`\n[CONCEITO_ESPERADO]: ${options.expectedTitle}`] : []),
+    `\n[RASCUNHO]:\n${draftMarkdown}`,
+    options?.sourceContent ? `\n[CONTEÚDO_FONTE_INGERIDA]:\n${options.sourceContent}` : '',
+  ].join('\n');
 
   const endpoint = baseUrl.endsWith('/') ? `${baseUrl}chat/completions` : `${baseUrl}/chat/completions`;
 
@@ -80,7 +87,7 @@ export async function runAcademicAuditor(
   return {
     status: parsed.status === 'APPROVED' ? 'APPROVED' : 'REJECTED',
     academic_anchor_added: Array.isArray(parsed.academic_anchor_added) ? parsed.academic_anchor_added : [],
-    audited_markdown: parsed.audited_markdown || draftMarkdown,
+    audited_markdown: draftMarkdown, // reescrita do auditor é descartada
     critique: parsed.critique,
   };
 }

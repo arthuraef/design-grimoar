@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { dedupePublished } from '../lib/concept-key';
 
 interface Props {
   currentSlug?: string;
@@ -21,19 +22,7 @@ const domains = [
 let allVerbetes: any[] = [];
 try {
   const rawVerbetes = await getCollection('docs');
-  const approved = rawVerbetes.filter((v: any) => {
-    const status = v.data?.status;
-    const auditStatus = v.data?.audit?.status;
-    return (status === 'canonical' || status === 'audited') && auditStatus === 'APPROVED';
-  });
-  // Índice editorial: um verbete por título (duplicatas de curadoria não viram linhas repetidas)
-  const seen = new Set<string>();
-  allVerbetes = approved.filter((v: any) => {
-    const key = (v.data?.title || v.id).toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  allVerbetes = dedupePublished(rawVerbetes);
 } catch (e) {
   allVerbetes = [];
 }

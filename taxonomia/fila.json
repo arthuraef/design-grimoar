@@ -76,6 +76,26 @@
           "dominio": "01-psicologia-cognitiva",
           "subdominio": "02-carga-cognitiva-e-memoria",
           "status": "pendente"
+        },
+        {
+          "conceito": "Cognitive Load",
+          "url": "https://example.com/sweller",
+          "fonte": "fixture",
+          "sourceId": "fixture",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "02-carga-cognitiva-e-memoria",
+          "status": "despublicado",
+          "nota": "Despublicado 23/12/2026: fixture de teste com fonte fictícia example.com. Republicar só com fonte real e decisão de Arthur."
+        },
+        {
+          "conceito": "Laws of UX",
+          "url": "https://lawsofux.com/",
+          "fonte": "lawsofux",
+          "sourceId": "lawsofux",
+          "dominio": "01-psicologia-cognitiva",
+          "subdominio": "principios-heuristicas",
+          "status": "despublicado",
+          "nota": "Despublicado 23/12/2026: compêndio/índice, proibido pela granularidade atômica."
         }
       ]
     },
@@ -144,6 +164,16 @@
           "dominio": "02-ux-interaction-design",
           "subdominio": "acessibilidade",
           "status": "pendente"
+        },
+        {
+          "conceito": "Feedback",
+          "url": "https://developer.apple.com/design/human-interface-guidelines/feedback",
+          "fonte": "apple-hig",
+          "sourceId": "apple-hig",
+          "dominio": "02-ux-interaction-design",
+          "subdominio": "interaction-patterns",
+          "status": "despublicado",
+          "nota": "Despublicado 23/12/2026: duplicado semântico de System Feedback (mesma URL Apple HIG); mantido System Feedback (03)."
         }
       ]
     },
@@ -207,7 +237,8 @@
           "sourceId": "material-design",
           "dominio": "04-design-systems",
           "subdominio": "componentes",
-          "status": "concluido"
+          "status": "pendente",
+          "nota": "Devolvido à fila em 23/12/2026: a rodada anterior publicou 'Material Design' no lugar dele (despublicado)."
         },
         {
           "conceito": "Design Systems Architecture",
@@ -227,6 +258,16 @@
           "subdominio": "governanca",
           "status": "pendente",
           "isAudio": true
+        },
+        {
+          "conceito": "Material Design",
+          "url": "https://m3.material.io/foundations/elevation/overview",
+          "fonte": "material-design",
+          "sourceId": "material-design",
+          "dominio": "04-design-systems",
+          "subdominio": "componentes",
+          "status": "despublicado",
+          "nota": "Despublicado 23/12/2026: publicado no lugar do candidato Elevation and Surface Light (título divergente)."
         }
       ]
     },

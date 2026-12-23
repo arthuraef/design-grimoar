@@ -75,11 +75,14 @@ export class FirecrawlScraperClient {
   async applyStealthDelay(options?: {
     customMinutes?: number;
     forceRealDelay?: boolean;
+    /** Teto para o jitter caber no deadline da rodada. */
+    maxMinutes?: number;
   }): Promise<number> {
     const min = this.minJitterMinutes;
     const max = this.maxJitterMinutes;
-    const minutes =
+    const drawn =
       options?.customMinutes ?? Math.floor(Math.random() * (max - min + 1)) + min;
+    const minutes = options?.maxMinutes !== undefined ? Math.min(drawn, Math.max(0, options.maxMinutes)) : drawn;
 
     // Log estrito no terminal conforme especificado
     console.log(`Modo furtivo ativado: aguardando ${minutes} minutos para o próximo verbete`);

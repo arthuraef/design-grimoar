@@ -4,6 +4,7 @@ import { validateVerbete, VerbeteFrontmatter, ValidationResult } from '../schema
 import { SemanticIntegrityGate, SemanticIntegrityResult } from './semantic-integrity-gate.js';
 import { isDeferredError } from '../utils/resiliencia.js';
 import { isTransientInfraError } from '../utils/dead-letter-queue.js';
+import { isFixtureUrl, titleMatchesCandidate } from '../utils/publicacao.js';
 
 export interface LoopAttemptRecord {
   attempt: number;
@@ -78,7 +79,7 @@ export class VerificationLoopController {
       // 2. VERIFICAÇÃO 1: Auditoria Científica e Acadêmica (Agente Verificador Independente)
       let auditResult: AcademicAuditResult;
       try {
-        auditResult = await this.validator.validate(draftMarkdown);
+        auditResult = await this.validator.validate(draftMarkdown, input.sourceContent, input.expectedTitle);
       } catch (err: any) {
         // Auditor fora do ar / cota / adiamento adaptativo NÃO é defeito
         // do rascunho: re-sintetizar queimaria outra chamada do
@@ -142,7 +143,7 @@ export class VerificationLoopController {
 
       // 3. VERIFICAÇÃO 2: Linter Determinístico Hard Gate (Zod Schema)
       console.log(`🔍 [Tentativa ${attempt}]: Submetendo ao linter determinístico schema.ts (Zod)...`);
-      const zodResult = validateVerbete(auditResult.audited_markdown);
+      const zodResult = validateVerbete(draftMarkdown);
 
       if (!zodResult.isValid || !zodResult.frontmatter) {
         const failureReason = `Erro de formatação/schema (Zod): ${zodResult.errors.join('; ')}`;
@@ -162,7 +163,7 @@ export class VerificationLoopController {
           feedback = {
             attempt: attempt + 1,
             zodErrors: zodResult.errors,
-            previousDraft: auditResult.audited_markdown,
+            previousDraft: draftMarkdown,
           };
           continue;
         } else {
@@ -174,9 +175,32 @@ export class VerificationLoopController {
 
       console.log(`✅ [Tentativa ${attempt}]: Aprovado pelo linter Zod e todas as 5 seções obrigatórias presentes!`);
 
+      // VERIFICAÇÃO 2.5: travas determinísticas (23/12/2026) — título
+      // divergente do candidato e fonte de fixture nunca publicam.
+      const guardErrors: string[] = [];
+      if (input.expectedTitle && !titleMatchesCandidate(zodResult.frontmatter.title, input.expectedTitle)) {
+        guardErrors.push(`Título gerado "${zodResult.frontmatter.title}" diverge do candidato da fila "${input.expectedTitle}". O verbete deve ser sobre "${input.expectedTitle}", com esse título exato.`);
+      }
+      if (input.sourceUrl && isFixtureUrl(input.sourceUrl)) {
+        guardErrors.push(`Fonte de fixture bloqueada: ${input.sourceUrl}`);
+      }
+      for (const s of zodResult.frontmatter.sources ?? []) {
+        if (isFixtureUrl(s.url)) guardErrors.push(`Fonte de fixture no frontmatter bloqueada: ${s.url}. Deixe sources vazio; o código grava a fonte ingerida.`);
+      }
+      if (guardErrors.length) {
+        const failureReason = `[Trava de publicação]: ${guardErrors.join('; ')}`;
+        console.warn(`❌ [Tentativa ${attempt}]: ${failureReason}`);
+        history.push({ attempt, draftMarkdown, auditResult, zodResult, passed: false, failureReason });
+        if (attempt < this.maxAttempts) {
+          feedback = { attempt: attempt + 1, zodErrors: guardErrors, previousDraft: draftMarkdown };
+          continue;
+        }
+        throw new Error(`[Loop de Verificação Esgotado]: ${failureReason}`);
+      }
+
       // 4. VERIFICAÇÃO 3: Semantic Integrity Gate (Objetivo 4)
       console.log(`🛡️ [Tentativa ${attempt}]: Submetendo ao Semantic Integrity Gate...`);
-      const integrityResult = this.integrityGate.evaluate(zodResult.frontmatter, auditResult.audited_markdown);
+      const integrityResult = this.integrityGate.evaluate(zodResult.frontmatter, draftMarkdown);
 
       if (!integrityResult.passed) {
         const failureReason = `[Inconsistência Semântica]: ${integrityResult.criticalInconsistencies.join('; ')}`;
@@ -197,7 +221,7 @@ export class VerificationLoopController {
           feedback = {
             attempt: attempt + 1,
             zodErrors: integrityResult.criticalInconsistencies,
-            previousDraft: auditResult.audited_markdown,
+            previousDraft: draftMarkdown,
           };
           continue;
         } else {
@@ -215,7 +239,7 @@ export class VerificationLoopController {
         status: 'canonical',
         audit: {
           status: 'APPROVED',
-          auditor: 'academic-auditor-v1',
+          auditor: 'llm-auditor-v1',
           audited_at: new Date().toISOString(),
           academic_anchor_added: auditResult.academic_anchor_added,
           claims_audited: auditResult.claims_audited,
@@ -225,7 +249,7 @@ export class VerificationLoopController {
 
       history.push({
         attempt,
-        draftMarkdown: auditResult.audited_markdown,
+        draftMarkdown,
         auditResult,
         zodResult,
         integrityResult,
@@ -237,7 +261,7 @@ export class VerificationLoopController {
       return {
         success: true,
         attemptsUsed: attempt,
-        finalMarkdown: auditResult.audited_markdown,
+        finalMarkdown: draftMarkdown,
         frontmatter: updatedFrontmatter,
         auditResult,
         integrityResult,

@@ -60,7 +60,7 @@ export class IngestorPlugin {
   /**
    * Aciona o atraso aleatório do modo furtivo (15 a 40 minutos)
    */
-  async applyStealthDelay(options?: { customMinutes?: number; forceRealDelay?: boolean }): Promise<number> {
+  async applyStealthDelay(options?: { customMinutes?: number; forceRealDelay?: boolean; maxMinutes?: number }): Promise<number> {
     return this.firecrawl.applyStealthDelay(options);
   }
 

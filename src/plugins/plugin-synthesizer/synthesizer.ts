@@ -6,6 +6,10 @@ export interface SynthesizerInput {
   mode: 'CREATE' | 'MERGE';
   sourceContent: string;
   currentVerbete?: string;
+  /** Conceito do candidato da fila: o título gerado deve ser este. */
+  expectedTitle?: string;
+  /** URL realmente ingerida (gravada no frontmatter pelo código). */
+  sourceUrl?: string;
 }
 
 export interface CorrectionFeedback {
@@ -96,6 +100,8 @@ export class SynthesizerService {
 
     const messageParts: string[] = [
       `[MODO: ${input.mode}]`,
+      ...(input.expectedTitle ? [`[CONCEITO_ESPERADO]: ${input.expectedTitle} — o title do verbete deve ser exatamente este conceito.`] : []),
+      ...(input.sourceUrl ? [`[URL_FONTE]: ${input.sourceUrl}`] : []),
       `[CONTEÚDO_FONTE]:\n${input.sourceContent}`,
     ];
 

@@ -92,7 +92,7 @@ audit:
     - "Sweller (1988) Carga Cognitiva"
 sources:
   - title: "Cognitive Load Paper"
-    url: "https://example.com/sweller"
+    url: "https://www.sciencedirect.com/science/article/pii/0364021388900237"
     type: "paper"
 cross_references:
   - "[[Affordance]]"
@@ -117,9 +117,15 @@ Formulada por John Sweller em 1988, categoriza a carga mental em intrínseca, es
 - [[Feedback Loop]]
 `;
 
+  // Isolamento: teste NUNCA grava na árvore real nem commita — foi
+  // assim que este fixture (Cognitive Load/example.com) foi parar no
+  // site publicado (despublicado em 23/12/2026).
+  const tmpRoot = fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'grimoar-publisher-test-'));
   const publisher = new PublisherService({
-    staticSiteContentDir: 'docs/src/content/docs',
+    taxonomyDir: path.join(tmpRoot, 'taxonomia'),
+    staticSiteContentDir: path.join(tmpRoot, 'docs'),
     githubBranch: 'main',
+    skipGit: true,
   });
 
   const publishResult = await publisher.publish(testFrontmatter, testMarkdown);
@@ -129,7 +135,7 @@ Formulada por John Sweller em 1988, categoriza a carga mental em intrínseca, es
   assert(publishResult.filePath.endsWith('cognitive-load.md'), 'Caminho deve conter o slug correto');
   assert(typeof publishResult.commitHash === 'string' && publishResult.commitHash.length >= 7, 'Deve gerar hash de commit SHA válido');
   assert(publishResult.staticSiteSynced === true, 'Deve sincronizar documento com o repositório do front-end estático');
-  assert(fs.existsSync(path.resolve('./docs/src/content/docs/01-psicologia-cognitiva/02-carga-cognitiva-e-memoria/cognitive-load.md')), 'Arquivo no front-end estático deve existir');
+  assert(fs.existsSync(path.join(tmpRoot, 'docs/01-psicologia-cognitiva/02-carga-cognitiva-e-memoria/cognitive-load.md')), 'Arquivo no front-end estático (tmp) deve existir');
 
   // --------------------------------------------------------------------------
   // TESTE 2: Notificação Estruturada Hermes Agent

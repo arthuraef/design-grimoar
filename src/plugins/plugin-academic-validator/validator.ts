@@ -75,10 +75,22 @@ export class AcademicValidatorService {
   /**
    * Executa a auditoria acadêmica independente do rascunho de verbete via cliente HTTP real
    */
-  async validate(draftMarkdown: string): Promise<AcademicAuditResult> {
-    console.log(`[Auditor Acadêmico]: Iniciando avaliação científica via ${this.model}...`);
+  async validate(
+    draftMarkdown: string,
+    sourceContent?: string,
+    expectedTitle?: string
+  ): Promise<AcademicAuditResult> {
+    console.log(`[Auditor]: Iniciando verificação via ${this.model} (com a fonte ingerida)...`);
 
-    const userMessage = `Por favor, audite rigorosamente o rascunho de verbete abaixo segundo seus critérios acadêmicos e retorne o JSON estrito:\n\n${draftMarkdown}`;
+    // O auditor vê a FONTE: sem ela não detecta alucinação nem cópia
+    // (análise externa 23/12/2026). E só aprova/reprova — nunca
+    // reescreve; texto reescrito pelo auditor não era reauditado.
+    const userMessage = [
+      'Aprove ou reprove o rascunho abaixo conferindo cada afirmação central contra o conteúdo da fonte ingerida. Não reescreva o texto. Retorne o JSON estrito.',
+      ...(expectedTitle ? [`\n[CONCEITO_ESPERADO]: ${expectedTitle}`] : []),
+      `\n[RASCUNHO]:\n${draftMarkdown}`,
+      sourceContent ? `\n[CONTEÚDO_FONTE_INGERIDA]:\n${sourceContent}` : '\n[CONTEÚDO_FONTE_INGERIDA]: (não fornecido)',
+    ].join('\n');
 
     // 1. Cadeia de provedores LLM (Fase 5), independente da do lexicógrafo:
     // principal atual primeiro, reservas só com chave já presente.
@@ -153,7 +165,8 @@ export class AcademicValidatorService {
       status: parsed.status === 'APPROVED' ? 'APPROVED' : 'REJECTED',
       academic_anchor_added: Array.isArray(parsed.academic_anchor_added) ? parsed.academic_anchor_added : [],
       claims_audited: Array.isArray(parsed.claims_audited) ? parsed.claims_audited : [],
-      audited_markdown: parsed.audited_markdown || fallbackDraft,
+      // Reescrita do auditor é descartada sempre: vale o rascunho auditado.
+      audited_markdown: fallbackDraft,
       critique: parsed.critique || parsed.reason,
     };
   }

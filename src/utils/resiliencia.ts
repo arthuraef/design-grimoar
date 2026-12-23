@@ -340,6 +340,20 @@ export class UsageLedger {
     return Math.max(0, llmMinIntervalMs(this.env) - elapsed);
   }
 
+  /**
+   * Razão efetiva considerando as cadeias de reserva por papel: para
+   * cada papel vale o modelo MENOS usado da cadeia (a chamada cai para
+   * ele quando o principal esgota o orçamento — ex.: lexicógrafo em
+   * gemini-3.5-flash com teto 12/dia não adia a rodada se o flash-lite
+   * da cadeia está livre); entre papéis vale o pior.
+   */
+  llmChainRatio(chains: Array<Array<{ baseUrl: string; model: string }>>, now = new Date()): number {
+    const perRole = chains.filter((c) => c.length).map((chain) =>
+      Math.min(...chain.map((m) => this.checkLlmBudget(m.baseUrl, m.model, now).ratio))
+    );
+    return perRole.length ? Math.max(...perRole) : 0;
+  }
+
   /** Maior razão de uso entre os modelos configurados (para adaptar o lote). */
   llmWorstRatio(models: Array<{ baseUrl: string; model: string }>, now = new Date()): number {
     if (!models.length) return 0;

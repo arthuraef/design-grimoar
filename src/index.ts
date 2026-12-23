@@ -20,6 +20,7 @@ import {
 import { writeHealthReport, raiseFailureAlert } from './utils/observability.js';
 import { adaptBatchPlan, getUsageLedger, isDeferredError, isRobotsDisallowed } from './utils/resiliencia.js';
 import { forceFilaDomain, ExpectedDomain } from './utils/fila.js';
+import { applyDeterministicMetadata, assertPublishable, isFixtureUrl } from './utils/publicacao.js';
 
 dotenv.config();
 
@@ -117,6 +118,9 @@ export class GrimoarOrchestrator {
    * 5. Confirmação do Hash e Notificação Hermes Agent para dispositivo
    */
   async processContentToVerbete(urlOrSource: string, isAudio: boolean = false, expected?: ExpectedDomain): Promise<PipelineExecutionResult & { commitHash?: string }> {
+    if (!isAudio && isFixtureUrl(urlOrSource)) {
+      return { success: false, stage: 1, errors: [`Fonte de fixture bloqueada antes da ingestão: ${urlOrSource}`] };
+    }
     console.log(`\n======================================================`);
     console.log(`🚀 Iniciando Pipeline Design Grimoar para: ${urlOrSource}`);
     console.log(`======================================================\n`);
@@ -166,6 +170,8 @@ export class GrimoarOrchestrator {
         mode: routingMode,
         sourceContent: contentToProcess,
         currentVerbete,
+        expectedTitle: expected?.conceito,
+        sourceUrl: isAudio ? undefined : urlOrSource,
       });
     } catch (err: any) {
       if (isDeferredError(err)) throw err;
@@ -186,6 +192,18 @@ export class GrimoarOrchestrator {
       );
       loopResult = { ...loopResult, frontmatter: forced.frontmatter, finalMarkdown: forced.markdown };
     }
+
+    // Metadados determinísticos: datas, fonte ingerida e auditoria são
+    // gravados pelo código, nunca pelo LLM (23/12/2026).
+    const stamped = applyDeterministicMetadata(loopResult.finalMarkdown, loopResult.frontmatter, {
+      sourceUrl: urlOrSource,
+      sourceTitle: expected?.conceito || loopResult.frontmatter.title,
+      auditAnchors: loopResult.auditResult.academic_anchor_added,
+      claimsAudited: loopResult.auditResult.claims_audited,
+      attemptsUsed: loopResult.attemptsUsed,
+    });
+    loopResult = { ...loopResult, frontmatter: stamped.frontmatter, finalMarkdown: stamped.markdown };
+    assertPublishable(loopResult.frontmatter, { conceito: expected?.conceito, sourceUrl: isAudio ? undefined : urlOrSource });
 
     // ETAPA 5: Publicação Atômica (Git Commit/Push + Atualização Vetorial no pgvector + AppFlowy Sync)
     console.log(`\n[Etapa 5]: Executando publicação atômica via plugin-publisher...`);
@@ -371,14 +389,23 @@ export class GrimoarOrchestrator {
     // chamada) em vez de bater no limite do provedor. O cron de 20 min
     // são 72 janelas/dia — a adaptação, não o cron, decide quantas usam.
     const ledger = getUsageLedger();
-    const configuredModels = [
-      { baseUrl: process.env.LEXICOGRAPHER_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai', model: process.env.LEXICOGRAPHER_MODEL || 'gemini-3.5-flash-lite' },
-      { baseUrl: process.env.ACADEMIC_AUDITOR_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai', model: process.env.ACADEMIC_AUDITOR_MODEL || 'gemini-3.5-flash-lite' },
+    // Cadeias por papel (principal + modelo reserva do mesmo provedor):
+    // o plano usa o modelo menos usado de cada cadeia, porque a chamada
+    // cai para a reserva quando o principal esgota o orçamento interno
+    // (flash 12/dia cheio não adia a rodada com flash-lite livre).
+    const chainOf = (baseUrl: string, model: string) => {
+      const reserve = model === 'gemini-3.5-flash' ? 'gemini-3.5-flash-lite'
+        : model === 'gemini-3.5-flash-lite' ? 'gemini-3.5-flash' : null;
+      return reserve ? [{ baseUrl, model }, { baseUrl, model: reserve }] : [{ baseUrl, model }];
+    };
+    const roleChains = [
+      chainOf(process.env.LEXICOGRAPHER_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai', process.env.LEXICOGRAPHER_MODEL || 'gemini-3.5-flash-lite'),
+      chainOf(process.env.ACADEMIC_AUDITOR_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai', process.env.ACADEMIC_AUDITOR_MODEL || 'gemini-3.5-flash-lite'),
     ];
     const plan = adaptBatchPlan({
       requestedBatch: maxVerbetes,
       requestedMaxAttempts: parseInt(process.env.VERIFICATION_LOOP_MAX_ATTEMPTS || '3', 10),
-      worstLlmRatio: ledger.llmWorstRatio(configuredModels),
+      worstLlmRatio: ledger.llmChainRatio(roleChains),
     });
     for (const note of plan.notes) console.log(`🛡️ [Curator Batch - Adaptação]: ${note}`);
     this.loopController.setMaxAttempts(plan.maxAttempts);
@@ -442,7 +469,22 @@ export class GrimoarOrchestrator {
           break;
         }
         if (i > 0 && successes > 0 && process.env.STEALTH_MODE !== 'false') {
-          await this.ingestor.applyStealthDelay();
+          // Jitter furtivo (15–40 min) reconciliado com o deadline de
+          // 22 min: espera no máximo o que sobra reservando 10 min para
+          // processar; sem folga, encerra a rodada e o resto volta na
+          // próxima janela do cron (que já espaça as rodadas).
+          const reserveMs = 10 * 60_000;
+          const capMinutes = Math.floor((deadlineMs - reserveMs - Date.now()) / 60_000);
+          if (capMinutes < 1) {
+            console.warn('⏸️ [Curator Batch]: Sem folga para jitter + processamento dentro do deadline; encerrando a rodada.');
+            outcomes.push({
+              conceptName: candidate.conceptName, url: candidate.url, sourceId: candidate.sourceId,
+              success: false, deferred: true,
+              errors: ['jitter furtivo não cabe no deadline da rodada; candidato adiado sem quarentena'],
+            });
+            break;
+          }
+          await this.ingestor.applyStealthDelay({ maxMinutes: capMinutes });
         }
 
         console.log(`\n▶️ Processando candidato ${i + 1}/${candidates.length} (lote ${successes}/${plan.batchSize}): "${candidate.conceptName}"...`);
@@ -450,6 +492,7 @@ export class GrimoarOrchestrator {
           const result = await this.processContentToVerbete(candidate.url, Boolean(candidate.isAudio), {
               dominio: candidate.expectedDomain,
               subdominio: candidate.expectedSubdomain,
+              conceito: candidate.conceptName,
             });
           if (result.success) {
             tracker.markAsProcessed(

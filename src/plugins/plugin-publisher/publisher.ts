@@ -9,6 +9,7 @@ import { SemanticRouter } from '../plugin-ingestor/semantic-router.js';
 import { EmbeddingsCache, CachedSectionEmbedding } from '../../utils/embeddings-cache.js';
 import { embedLocal, LocalVectorStore } from '../../utils/local-embeddings.js';
 import { withExponentialBackoff } from '../../utils/retry.js';
+import { assertPublishable } from '../../utils/publicacao.js';
 
 const execFileAsync = promisify(execFile);
 const { Pool } = pg;
@@ -33,6 +34,10 @@ export interface PublisherConfig {
   githubBranch?: string;
   githubToken?: string;
   allowTestFallback?: boolean;
+  /** Raiz da taxonomia (testes usam diretório temporário). */
+  taxonomyDir?: string;
+  /** Não commita/pusha (testes nunca tocam o repo real). */
+  skipGit?: boolean;
 }
 
 /**
@@ -56,7 +61,7 @@ export class PublisherService {
   public embeddingsCache: EmbeddingsCache;
 
   constructor(private config: PublisherConfig = {}) {
-    this.embeddingsCache = new EmbeddingsCache();
+    this.embeddingsCache = new EmbeddingsCache(path.join(path.resolve(config.taxonomyDir || 'taxonomia'), '.embeddings-cache.json'));
     const dbUrl = config.databaseUrl || process.env.DATABASE_URL;
     if (dbUrl) {
       this.pool = new Pool({ connectionString: dbUrl });
@@ -246,6 +251,9 @@ export class PublisherService {
    * integrem a publicação canônica ou a busca pública.
    */
   async publish(frontmatter: VerbeteFrontmatter, markdownContent: string): Promise<PublishResult> {
+    // Trava anti-fixture: fonte example.com nunca publica (era assim que
+    // o fixture Cognitive Load foi parar no site).
+    assertPublishable(frontmatter, {});
     // Normalização determinística: sem subtítulo duplicado na seção 5
     markdownContent = removerSubtituloDuplicadoSecao5(markdownContent);
     console.log(`\n📦 [Publisher]: Iniciando processamento de publicação de "${frontmatter.title}" (${frontmatter.slug})...`);
@@ -262,7 +270,7 @@ export class PublisherService {
         `Preservando exclusivamente no ambiente de revisão/staging (taxonomia/_staging/). Publicação pública bloqueada.`
       );
 
-      const stagingDir = path.resolve('taxonomia', '_staging');
+      const stagingDir = path.join(path.resolve(this.config.taxonomyDir || 'taxonomia'), '_staging');
       if (!fs.existsSync(stagingDir)) {
         fs.mkdirSync(stagingDir, { recursive: true });
       }
@@ -284,7 +292,7 @@ export class PublisherService {
     }
 
     // 1. Gravação Canônica do Arquivo no Sistema de Arquivos (SSOT)
-    const targetDir = path.resolve('taxonomia', frontmatter.domain, frontmatter.subdomain);
+    const targetDir = path.join(path.resolve(this.config.taxonomyDir || 'taxonomia'), frontmatter.domain, frontmatter.subdomain);
     if (!fs.existsSync(targetDir)) {
       fs.mkdirSync(targetDir, { recursive: true });
     }
@@ -301,23 +309,25 @@ export class PublisherService {
     if (staticSitePath && fs.existsSync(staticSitePath)) {
       filesToCommit.push(staticSitePath);
     }
-    const processedUrlsFile = path.resolve('taxonomia/.processed-urls.json');
+    const processedUrlsFile = path.join(path.resolve(this.config.taxonomyDir || 'taxonomia'), '.processed-urls.json');
     if (fs.existsSync(processedUrlsFile)) {
       filesToCommit.push(processedUrlsFile);
     }
-    const embeddingsCacheFile = path.resolve('taxonomia/.embeddings-cache.json');
+    const embeddingsCacheFile = path.join(path.resolve(this.config.taxonomyDir || 'taxonomia'), '.embeddings-cache.json');
     if (fs.existsSync(embeddingsCacheFile)) {
       filesToCommit.push(embeddingsCacheFile);
     }
-    const failedUrlsFile = path.resolve('taxonomia/.failed-urls.json');
+    const failedUrlsFile = path.join(path.resolve(this.config.taxonomyDir || 'taxonomia'), '.failed-urls.json');
     if (fs.existsSync(failedUrlsFile)) {
       filesToCommit.push(failedUrlsFile);
     }
-    const usageFile = path.resolve('taxonomia/.uso-externo.json');
+    const usageFile = path.join(path.resolve(this.config.taxonomyDir || 'taxonomia'), '.uso-externo.json');
     if (fs.existsSync(usageFile)) {
       filesToCommit.push(usageFile);
     }
-    const { commitHash, commitMessage, pushed } = await this.commitAndPush(filesToCommit, frontmatter);
+    const { commitHash, commitMessage, pushed } = this.config.skipGit
+      ? { commitHash: 'test-skip-git', commitMessage: `chore(verbete): [canonical] ${frontmatter.title} (${frontmatter.slug})`, pushed: false }
+      : await this.commitAndPush(filesToCommit, frontmatter);
 
     // 4. Atualização no Banco de Dados Relacional e Vetorial (pgvector)
     const { vectorUpdated, chunksIndexed } = await this.updateVectorDatabase(
@@ -504,7 +514,7 @@ export class PublisherService {
           console.warn('[Publisher - Vetores Locais]: Modelo local indisponível; verbete publicado sem vetor (trava anti-duplicação segue ativa).');
           return { vectorUpdated: false, chunksIndexed: 0 };
         }
-        const store = new LocalVectorStore();
+        const store = new LocalVectorStore(path.join(path.resolve(this.config.taxonomyDir || 'taxonomia'), '.embeddings-local.json'));
         store.upsert({ slug: frontmatter.slug, title: frontmatter.title, domain: frontmatter.domain, subdomain: frontmatter.subdomain, filePath, contentHash: LocalVectorStore.hash(markdownContent), vector });
         console.log('[Publisher - Vetores Locais]: Verbete indexado em taxonomia/.embeddings-local.json.');
         return { vectorUpdated: true, chunksIndexed: 1 };
