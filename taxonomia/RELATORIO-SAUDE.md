@@ -1,8 +1,8 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-23T19:52:02.337Z pela rodada do curador.
+Gerado em 2026-12-23T21:16:27.601Z pela rodada do curador.
 
-Verbetes únicos publicados: **18**
+Verbetes únicos publicados: **19**
 
 ## Fila editorial por domínio
 
@@ -11,12 +11,12 @@ Verbetes únicos publicados: **18**
 | 01-psicologia-cognitiva | 10 | 6 | 2 | 0 |
 | 02-ux-interaction-design | 8 | 1 | 6 | 0 |
 | 03-ui-visual-design | 4 | 4 | 0 | 0 |
-| 04-design-systems | 5 | 1 | 3 | 0 |
+| 04-design-systems | 5 | 3 | 2 | 0 |
 | 05-product-design-strategy | 7 | 2 | 3 | 2 |
 | 06-designops-engineering | 2 | 1 | 1 | 0 |
 | 07-ia-e-design | 20 | 1 | 8 | 11 |
 
-Próximo candidato: **Elevation and Surface Light** (04-design-systems)
+Próximo candidato: **Design System Maturity Model** (06-designops-engineering)
 
 ## Reposição assistida
 
@@ -35,11 +35,11 @@ Erros: [Frontmatter.academic_anchors] Required
 
 ## Última rodada
 
-- ✅ Correções 23/12/2026 (análise externa) ()
+- ✅ Elevation and Surface Light (https://m3.material.io/foundations/elevation/overview)
 
 ## Uso externo e adaptação (orçamentos internos)
 
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 6 chamada(s) hoje (dia do Pacífico)
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 6 chamada(s) hoje (dia do Pacífico)
-- Firecrawl: 5/700 créditos do orçamento interno mensal
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 8 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 8 chamada(s) hoje (dia do Pacífico)
+- Firecrawl: 6/700 créditos do orçamento interno mensal
 - Circuit breakers: nenhum aberto
