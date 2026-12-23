@@ -1,8 +1,8 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-22T21:35:44.474Z pela rodada do curador.
+Gerado em 2026-12-23T01:45:38.230Z pela rodada do curador.
 
-Verbetes únicos publicados: **21**
+Verbetes únicos publicados: **22**
 
 ## Fila editorial por domínio
 
@@ -12,7 +12,7 @@ Verbetes únicos publicados: **21**
 | 02-ux-interaction-design | 7 | 1 | 6 | 0 |
 | 03-ui-visual-design | 4 | 4 | 0 | 0 |
 | 04-design-systems | 4 | 1 | 3 | 0 |
-| 05-product-design-strategy | 7 | 1 | 4 | 2 |
+| 05-product-design-strategy | 7 | 2 | 3 | 2 |
 | 06-designops-engineering | 2 | 1 | 1 | 0 |
 | 07-ia-e-design | 20 | 1 | 8 | 11 |
 
@@ -35,11 +35,11 @@ Erros: [Frontmatter.academic_anchors] Required
 
 ## Última rodada
 
-- ✅ User Interviews (https://www.nngroup.com/articles/user-interviews/)
+- ✅ Usability Testing (https://www.nngroup.com/articles/usability-testing-101/)
 
 ## Uso externo e adaptação (orçamentos internos)
 
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 10 chamada(s) hoje (dia do Pacífico)
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 10 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 11 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 11 chamada(s) hoje (dia do Pacífico)
 - Firecrawl: 4/700 créditos do orçamento interno mensal
 - Circuit breakers: nenhum aberto
