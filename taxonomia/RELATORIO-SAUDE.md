@@ -1,8 +1,8 @@
 # Design Grimoar — Relatório de Saúde do Curador
 
-Gerado em 2026-12-23T08:33:18.569Z pela rodada do curador.
+Gerado em 2026-12-23T16:03:18.214Z pela rodada do curador.
 
-Verbetes únicos publicados: **22**
+Verbetes únicos publicados: **23**
 
 ## Fila editorial por domínio
 
@@ -11,12 +11,12 @@ Verbetes únicos publicados: **22**
 | 01-psicologia-cognitiva | 8 | 6 | 2 | 0 |
 | 02-ux-interaction-design | 7 | 1 | 6 | 0 |
 | 03-ui-visual-design | 4 | 4 | 0 | 0 |
-| 04-design-systems | 4 | 1 | 3 | 0 |
+| 04-design-systems | 4 | 2 | 2 | 0 |
 | 05-product-design-strategy | 7 | 2 | 3 | 2 |
 | 06-designops-engineering | 2 | 1 | 1 | 0 |
 | 07-ia-e-design | 20 | 1 | 8 | 11 |
 
-Próximo candidato: **Ethical Design & Dark Patterns** (05-product-design-strategy)
+Próximo candidato: **Design System Maturity Model** (06-designops-engineering)
 
 ## Reposição assistida
 
@@ -35,21 +35,22 @@ Erros: [Frontmatter.academic_anchors] Required
 
 ## Última rodada
 
-- ❌ Card Sorting (https://www.nngroup.com/articles/card-sorting-definition/): [Lexicógrafo]: todos os provedores LLM indisponíveis agora ([Lexicógrafo API Error HTTP 503 via lexicographer-modelo-reserva/gemini-3.5-flash-lite]: [{
-  "error": {
-    "code": 503,
-    "message": "This model is currently experiencing high demand. Spikes in de). Rodada adiada para a próxima janela; 
+- ✅ Elevation and Surface Light (https://m3.material.io/foundations/elevation/overview)
 
 ## Uso externo e adaptação (orçamentos internos)
 
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 2 chamada(s) hoje (dia do Pacífico)
-- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 2 chamada(s) hoje (dia do Pacífico)
-- Firecrawl: 4/700 créditos do orçamento interno mensal
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash: 6 chamada(s) hoje (dia do Pacífico)
+- LLM generativelanguage.googleapis.com/gemini-3.5-flash-lite: 6 chamada(s) hoje (dia do Pacífico)
+- Firecrawl: 5/700 créditos do orçamento interno mensal
 - Circuit breakers: nenhum aberto
 
 ## Trocas de provedor LLM
 
-- 2026-12-23T08:33:09.412Z Lexicógrafo: lexicographer-principal/gemini-3.5-flash → lexicographer-modelo-reserva/gemini-3.5-flash-lite ([Lexicógrafo API Error HTTP 503 via lexicographer-principal/gemini-3.5-flash]: [{
+- 2026-12-23T16:00:39.806Z Auditor Acadêmico: academic_auditor-principal/gemini-3.5-flash-lite → academic_auditor-modelo-reserva/gemini-3.5-flash ([Auditor Acadêmico API Error HTTP 503 via academic_auditor-principal/gemini-3.5-flash-lite]: [{
+  "error": {
+    "code": 503,
+    "message": "This model is curr)
+- 2026-12-23T16:02:56.038Z Lexicógrafo: lexicographer-principal/gemini-3.5-flash → lexicographer-modelo-reserva/gemini-3.5-flash-lite ([Lexicógrafo API Error HTTP 503 via lexicographer-principal/gemini-3.5-flash]: [{
   "error": {
     "code": 503,
     "message": "This model is currently experien)
