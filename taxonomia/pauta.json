@@ -1,12 +1,5 @@
 {
-  "descricao": "Pauta editorial do Design Grimoar (redação com editor, 23/12/2026): a entrada do pipeline é humana. Arthur registra conceito, pergunta que o verbete responde, fonte primária, fonte secundária e a nota do curador; o pipeline só consome item com status 'pronta' (pergunta + fontes + nota_curador preenchidos e aprovados por Arthur). Perguntas e fontes abaixo são SUGESTÕES a aprovar/reescrever (campo sugestao_a_aprovar), reaproveitadas da fila.json e dos verbetes existentes — nenhuma URL foi inventada; onde não havia URL no repo, o campo é null e a fonte é 'a definir por Arthur'. nota_curador é sempre texto de Arthur, nunca do LLM. Domínios 03-07 congelados até a prova de formato: pauta fora de 01/02 é rejeitada pela seleção. A fila.json virou banco de sugestões para montar pauta; a seleção automática dela está desligada.",
-  "dominios_congelados": [
-    "03-ui-visual-design",
-    "04-design-systems",
-    "05-product-design-strategy",
-    "06-designops-engineering",
-    "07-ia-e-design"
-  ],
+  "descricao": "Pauta editorial do Design Grimoar (redação com editor, 23/12/2026): a entrada do pipeline é humana. Arthur registra conceito, pergunta que o verbete responde, fonte primária, fonte secundária e a nota do curador; o pipeline só consome item com status 'pronta' (pergunta + fontes + nota_curador preenchidos e aprovados por Arthur). Perguntas e fontes abaixo são SUGESTÕES a aprovar/reescrever (campo sugestao_a_aprovar), reaproveitadas da fila.json e dos verbetes existentes — nenhuma URL foi inventada; onde não havia URL no repo, o campo é null e a fonte é 'a definir por Arthur'. nota_curador é sempre texto de Arthur, nunca do LLM. Domínios descongelados com rodízio (decisão de Arthur, 27/12/2026): um verbete de domínio diferente por dia; domínio só repete depois que os sete tiverem um verbete novo no ciclo (Research conta como 05). A pauta de expansão de 80 verbetes é backlog em taxonomia/backlog.json — item do backlog só entra aqui quando Arthur aprovar pergunta/fontes e escrever a nota do curador. A fila.json virou banco de sugestões para montar pauta; a seleção automática dela está desligada.",
   "itens": [
     {
       "conceito": "Fitts's Law",

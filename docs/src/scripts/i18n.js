@@ -67,12 +67,12 @@ export const I18N_DATA = {
       'en': 'Affordances, signifiers, information architecture, and usability heuristics.',
     },
     'domain.03.label': {
-      'pt-BR': '03. UI & Visual Design',
-      'en': '03. UI & Visual Design',
+      'pt-BR': '03. Visual Design',
+      'en': '03. Visual Design',
     },
     'domain.03.title': {
-      'pt-BR': 'UI & Visual Design',
-      'en': 'UI & Visual Design',
+      'pt-BR': 'Visual Design',
+      'en': 'Visual Design',
     },
     'domain.03.desc': {
       'pt-BR': 'Tipografia editorial, contraste perceptual, teoria da cor e ritmo espacial.',
@@ -103,12 +103,12 @@ export const I18N_DATA = {
       'en': 'Problem framing, continuous discovery, value hypotheses, and impact metrics.',
     },
     'domain.06.label': {
-      'pt-BR': '06. DesignOps & Eng.',
-      'en': '06. DesignOps & Engineering',
+      'pt-BR': '06. Componentes',
+      'en': '06. Components',
     },
     'domain.06.title': {
-      'pt-BR': 'DesignOps & Engineering',
-      'en': 'DesignOps & Engineering',
+      'pt-BR': 'Componentes',
+      'en': 'Components',
     },
     'domain.06.desc': {
       'pt-BR': 'Handoff determinístico, automação de esteiras CI/CD e auditoria de qualidade.',

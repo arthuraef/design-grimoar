@@ -14,24 +14,35 @@ import { isFixtureUrl } from './publicacao.js';
  * automática dela está DESLIGADA (não existe mais selectNextCandidates
  * no caminho do pipeline; ver src/utils/fila.ts).
  *
- * Domínios 03–07 congelados até a prova de formato (plano §7):
- * pauta fora de 01/02 é rejeitada pela seleção, mesmo 'pronta'.
- * Descongelar é decisão de Arthur: tirar o domínio de
- * DOMINIOS_CONGELADOS (e de pauta.json) numa mudança revisada.
+ * Domínios descongelados com rodízio (decisão de Arthur,
+ * 27/12/2026): um verbete de domínio diferente por dia; um domínio
+ * só volta a ser elegível depois que os sete tiverem um verbete
+ * novo no ciclo. Research conta como parte do 05. A pauta de
+ * expansão de 80 verbetes é backlog (taxonomia/backlog.json),
+ * não entrada do pipeline.
  */
 
-export const DOMINIOS_ATIVOS = [
+export const DOMINIOS = [
   '01-psicologia-cognitiva',
   '02-ux-interaction-design',
-] as const;
-
-export const DOMINIOS_CONGELADOS = [
   '03-ui-visual-design',
   '04-design-systems',
   '05-product-design-strategy',
   '06-designops-engineering',
   '07-ia-e-design',
 ] as const;
+
+/** Nome de exibição por domínio (pauta de Arthur, 27/12/2026).
+ * O diretório/URL não muda: 03 e 06 mantêm o slug histórico. */
+export const DOMINIO_NOMES: Record<string, string> = {
+  '01-psicologia-cognitiva': 'Psicologia Cognitiva',
+  '02-ux-interaction-design': 'UX & Interaction Design',
+  '03-ui-visual-design': 'Visual Design',
+  '04-design-systems': 'Design Systems & Governance',
+  '05-product-design-strategy': 'Product Strategy & Discovery',
+  '06-designops-engineering': 'Componentes',
+  '07-ia-e-design': 'Inteligência Artificial & Design',
+};
 
 export type PautaStatus = 'aguardando-nota' | 'pronta' | 'em-pr' | 'publicada';
 
@@ -57,12 +68,14 @@ export interface PautaItem {
   /** Texto de Arthur (2–5 linhas). Nunca escrito pelo LLM. */
   nota_curador: string | null;
   status: PautaStatus;
+  /** Data (YYYY-MM-DD) em que o PR abriu, escrita pelo código ao
+   * marcar 'em-pr'. Ordena o histórico do rodízio. */
+  pr_aberto_em?: string;
 }
 
 export interface Pauta {
   versao: number;
   descricao?: string;
-  dominios_congelados?: string[];
   itens: PautaItem[];
 }
 
@@ -108,11 +121,7 @@ export function pendenciasDaPauta(item: PautaItem): string[] {
   if (!item.nota_curador?.trim()) {
     pendencias.push('nota_curador vazia (texto de Arthur; sem nota o verbete não sai de rascunho nem abre PR)');
   }
-  if ((DOMINIOS_CONGELADOS as readonly string[]).includes(item.dominio)) {
-    pendencias.push(
-      `domínio ${item.dominio} congelado até a prova de formato (só 01/02 entram; descongelar é decisão de Arthur)`
-    );
-  } else if (!(DOMINIOS_ATIVOS as readonly string[]).includes(item.dominio)) {
+  if (!(DOMINIOS as readonly string[]).includes(item.dominio)) {
     pendencias.push(`domínio desconhecido: ${item.dominio}`);
   }
   return pendencias;
@@ -130,12 +139,42 @@ export interface SelecaoPauta {
 }
 
 /**
+ * Rodízio de domínios (Arthur, 27/12/2026): um verbete de domínio
+ * diferente por dia; domínio só repete depois que os sete tiverem
+ * um verbete novo no ciclo. Determinístico a partir do estado: o
+ * histórico é a sequência de itens 'em-pr'/'publicada' da pauta,
+ * ordenada por pr_aberto_em (sem data, vale a ordem na pauta).
+ * Percorre o histórico mantendo o conjunto de domínios já servidos
+ * no ciclo corrente; ao completar os sete, o ciclo zera. Elegíveis
+ * = domínios fora do conjunto. Sem histórico, todos elegíveis.
+ */
+export function dominiosElegiveis(pauta: Pauta): string[] {
+  const historico = pauta.itens
+    .map((item, ordem) => ({ item, ordem }))
+    .filter(({ item }) => item.status === 'em-pr' || item.status === 'publicada')
+    .sort((a, b) => {
+      const da = a.item.pr_aberto_em ?? '';
+      const db = b.item.pr_aberto_em ?? '';
+      return da === db ? a.ordem - b.ordem : da.localeCompare(db);
+    });
+  const servidos = new Set<string>();
+  for (const { item } of historico) {
+    if (!(DOMINIOS as readonly string[]).includes(item.dominio)) continue;
+    servidos.add(item.dominio);
+    if (servidos.size === DOMINIOS.length) servidos.clear();
+  }
+  return DOMINIOS.filter((d) => !servidos.has(d));
+}
+
+/**
  * Seleção da rodada diária: lote máximo de 1, na ordem da pauta
- * (a ordem é decisão editorial de Arthur, não balanceamento
- * automático). Item 'em-pr'/'publicada' nunca reentra.
+ * (a ordem é decisão editorial de Arthur), respeitando o rodízio:
+ * item 'pronta' de domínio já servido no ciclo espera os demais
+ * domínios terem o seu. Item 'em-pr'/'publicada' nunca reentra.
  */
 export function selectNextPautaItem(pauta: Pauta): SelecaoPauta {
   const rejeitados: SelecaoPauta['rejeitados'] = [];
+  const elegiveis = dominiosElegiveis(pauta);
   for (const item of pauta.itens) {
     if (item.status === 'em-pr' || item.status === 'publicada') {
       rejeitados.push({ conceito: item.conceito, status: item.status, motivos: [`status ${item.status}: já está em PR ou publicado`] });
@@ -152,6 +191,17 @@ export function selectNextPautaItem(pauta: Pauta): SelecaoPauta {
     }
     if (pendencias.length > 0) {
       rejeitados.push({ conceito: item.conceito, status: item.status, motivos: pendencias });
+      continue;
+    }
+    if (!elegiveis.includes(item.dominio)) {
+      rejeitados.push({
+        conceito: item.conceito,
+        status: item.status,
+        motivos: [
+          `rodízio: domínio ${item.dominio} já teve verbete novo neste ciclo; ` +
+            `aguardando ${elegiveis.join(', ') || 'fechar o ciclo'}`,
+        ],
+      });
       continue;
     }
     return { item, rejeitados };
@@ -174,6 +224,9 @@ export function markPautaStatus(
   const item = pauta.itens.find((i) => i.slug === slug);
   if (!item || item.status === status) return false;
   item.status = status;
+  if (status === 'em-pr' && !item.pr_aberto_em) {
+    item.pr_aberto_em = new Date().toISOString().slice(0, 10);
+  }
   atomicWriteJsonSync(pautaPath, pauta);
   return true;
 }

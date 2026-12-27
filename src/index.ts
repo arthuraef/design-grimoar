@@ -38,8 +38,9 @@ dotenv.config();
  * do curador) → ingestão guardada no staging → afirmações ancoradas →
  * redação só das afirmações → verificação (trecho/DOI/título + 2º
  * LLM) → PR verbete/<slug> para Arthur revisar e mergear. Nada
- * publica direto no main; teto de 3 PRs abertos; domínios 03–07
- * congelados. Sem pauta pronta, a rodada registra e encerra verde.
+ * publica direto no main; teto de 3 PRs abertos; rodízio de
+ * domínios (Arthur, 27/12/2026). Sem pauta pronta, a rodada
+ * registra e encerra verde.
  *
  * Modos (workflow com menor privilégio):
  * - --ingestao: job somente-leitura, sem GITHUB_TOKEN de escrita.

@@ -16,8 +16,19 @@ leitura dele, intencional.
   main**; o merge de Arthur publica e marca `status: revisado`.
   Teto de 3 PRs de verbete abertos — sem confirmar a contagem, nenhum
   PR novo abre.
-- **Domínios 03–07 congelados** até a prova de formato (10 verbetes
-  de cognição + interação): pauta fora de 01/02 é rejeitada.
+- **Rodízio de domínios (Arthur, 27/12/2026):** domínios
+  descongelados. Um verbete de domínio diferente por dia; um
+  domínio só volta a ser elegível depois que os sete tiverem um
+  verbete novo no ciclo (Research conta como 05). Elegibilidade
+  determinística do estado (`dominiosElegiveis` em
+  `src/utils/pauta.ts`, histórico = itens `em-pr`/`publicada`).
+  As pautas de expansão que Arthur colou em 27/12/2026 (Pauta 01:
+  80 verbetes; Pauta 02: mais 80) são **backlog**
+  (`taxonomia/backlog.json`, origem marcada por item; dentro do
+  domínio, pauta-01 antes da pauta-02, salvo decisão dele): item só
+  entra na pauta quando ele aprovar pergunta/fontes e escrever a
+  nota do curador. Nomes de exibição são os da pauta dele (03
+  Visual Design, 06 Componentes); diretórios/URLs não mudam.
 - `taxonomia/fila.json` é **banco de sugestões** para montar pauta;
   a seleção automática dela está desligada.
 - Formato do verbete: 7 seções de decisão sem número (Em essência;
@@ -66,3 +77,8 @@ leitura dele, intencional.
    `RESILIENCIA.md`.
 8. **Transparência:** verbete novo é "rascunho por IA, revisado por
    Arthur em [data]". Nenhum selo que sugira revisão acadêmica.
+
+- **Diretrizes editoriais da Pauta 02 (Arthur, 27/12/2026):**
+  diferenciar teoria científica de framework profissional;
+  registrar controvérsias e limitações do conceito; não reduzir o
+  conceito à aplicação em interface.

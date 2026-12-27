@@ -1,13 +1,13 @@
 /**
  * Testes da redação com editor (23/12/2026): pauta, afirmações
  * ancoradas, verificação (trecho/DOI/título), teto de PRs, domínio
- * congelado, schema novo+legado e abertura de PR (mock). Offline.
+ * rodízio de domínios, schema novo+legado e abertura de PR (mock). Offline.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert';
-import { loadPauta, selectNextPautaItem, pendenciasDaPauta, PautaItem } from './utils/pauta.js';
+import { loadPauta, selectNextPautaItem, pendenciasDaPauta, dominiosElegiveis, DOMINIOS, PautaItem } from './utils/pauta.js';
 import { podeAbrirPrDeVerbete, contarPrsDeVerbeteAbertos } from './utils/github-pr.js';
 import { validateVerbete } from './schema.js';
 import { assertProntoParaPr, applyRedacaoMetadata, marcarRevisado } from './utils/publicacao.js';
@@ -174,12 +174,45 @@ async function main() {
   assert.strictEqual(sel.item?.conceito, "Hick's Law", 'seleção entrega o item pronta (lote 1)');
   console.log('✅ Pauta pronta: pergunta + fontes + nota obrigatórios');
 
-  // --- Domínio congelado ---
-  const congelado = itemPronto({ dominio: '04-design-systems', conceito: 'Design Tokens', slug: 'design-tokens' });
-  assert.ok(pendenciasDaPauta(congelado).some((p) => p.includes('congelado')), 'domínio 04 congelado rejeita');
-  const selCongelado = selectNextPautaItem({ versao: 1, itens: [congelado] });
-  assert.strictEqual(selCongelado.item, null, 'pauta em domínio congelado nunca é selecionada');
-  console.log('✅ Domínios 03–07 congelados');
+  // --- Rodízio de domínios (Arthur, 27/12/2026) ---
+  const tokens = itemPronto({ dominio: '04-design-systems', conceito: 'Design Tokens', slug: 'design-tokens' });
+  assert.deepStrictEqual(pendenciasDaPauta(tokens), [], 'domínio 04 descongelado: sem pendência');
+  assert.strictEqual(selectNextPautaItem({ versao: 1, itens: [tokens] }).item?.conceito, 'Design Tokens', 'sem histórico, qualquer domínio entra');
+  // 01 já servido no ciclo: outro 01 pronta espera; 02 pronta entra
+  const servido01 = itemPronto({ status: 'publicada', pr_aberto_em: '2026-12-27' });
+  const outro01 = itemPronto({ conceito: "Miller's Law", slug: 'millers-law' });
+  const pronto02 = itemPronto({ dominio: '02-ux-interaction-design', conceito: 'Affordance', slug: 'affordance' });
+  const pautaRodizio = { versao: 1, itens: [servido01, outro01, pronto02] };
+  assert.ok(!dominiosElegiveis(pautaRodizio).includes('01-psicologia-cognitiva'), '01 servido sai dos elegíveis');
+  assert.strictEqual(dominiosElegiveis(pautaRodizio).length, 6, 'seis domínios aguardando no ciclo');
+  assert.strictEqual(selectNextPautaItem(pautaRodizio).item?.conceito, 'Affordance', 'rodízio pula o domínio repetido');
+  const selSoRepetido = selectNextPautaItem({ versao: 1, itens: [servido01, outro01] });
+  assert.strictEqual(selSoRepetido.item, null, 'só domínio repetido pronto = nada hoje');
+  assert.ok(selSoRepetido.rejeitados.some((r) => r.motivos.some((m) => m.includes('rodízio'))), 'motivo do rodízio registrado');
+  // ciclo completo (7 domínios servidos) zera: 01 volta a ser elegível
+  const cicloCompleto = DOMINIOS.map((d, i) =>
+    itemPronto({ dominio: d, conceito: `C${i}`, slug: `c${i}`, status: 'publicada', pr_aberto_em: `2026-12-${20 + i}` })
+  );
+  assert.strictEqual(dominiosElegiveis({ versao: 1, itens: cicloCompleto }).length, 7, 'ciclo fechado zera o rodízio');
+  assert.strictEqual(
+    selectNextPautaItem({ versao: 1, itens: [...cicloCompleto, outro01] }).item?.conceito,
+    "Miller's Law",
+    'após o ciclo, domínio repete'
+  );
+  console.log('✅ Rodízio: domínio diferente por dia, repete só após os sete');
+
+  // --- Backlog de expansão (pauta de Arthur, 27/12/2026) ---
+  const backlog = JSON.parse(fs.readFileSync('taxonomia/backlog.json', 'utf-8'));
+  assert.strictEqual(backlog.itens.length, 160, 'backlog com 160 conceitos (Pautas 01+02)');
+  assert.strictEqual(backlog.itens.filter((i: any) => i.origem === 'pauta-01').length, 80, '80 da pauta-01');
+  assert.strictEqual(backlog.itens.filter((i: any) => i.origem === 'pauta-02').length, 80, '80 da pauta-02');
+  assert.ok(
+    backlog.itens.every((i: any) => i.nota_curador === null && i.pergunta === null && !i.fonte_primaria && !i.fonte_secundaria),
+    'backlog sem pergunta/fonte/nota inventadas'
+  );
+  assert.strictEqual(backlog.itens.filter((i: any) => i.status === 'existente-legado').length, 3, '3 colisões legadas marcadas');
+  assert.strictEqual(backlog.itens.filter((i: any) => i.subdominio === 'Research').length, 20, 'Research com 20 (10+10), contando como 05');
+  console.log('✅ Backlog: 160 itens (Pautas 01+02), nada inventado, legado marcado');
 
   // --- Ingestão guarda fonte; vazia/fora do tema encerra sem LLM ---
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'grimoar-redacao-'));
